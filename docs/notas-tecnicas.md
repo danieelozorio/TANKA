@@ -1831,3 +1831,7 @@ GoatCounter (sem cookies) no `index.html` e no `jogar/index.html`, antes do `</h
 - Na Arena, `garantido` da Execução agora só levanta o dado até `ARENA.dadoMinimoGarantido` (1 = vale como 6), em vez do 20
   (era ~5,3x de dano médio, o dobro das outras de level 30; agora ~3,4x). Sombra (critEm) continua valendo o 20. Na caçada
   `garantido` segue = crítico garantido.
+
+## Mercado: raridade surpresa (Henri, 28/11/2026)
+- `linhaMercadoNivel`: ícone cinza (`.icone-misterio`, grayscale) com "?" amarelo e as chances (comum a lendária, de
+  `ITEM_NIVEL.mercado*`). `mercadoPrecoMult` 3 → 4.

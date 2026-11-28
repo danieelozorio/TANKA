@@ -2759,8 +2759,15 @@
       desc = Object.keys(def.bonus).map(function (k) { return D.bonus[k] + ' +' + R.bonusDoNivel(def.bonus[k][1], n0, 0) + '–' + R.bonusDoNivel(def.bonus[k][1], n1, 0.7); }).join(' · ');
     }
     var nome = modelo.tipo === 'arma' ? R.tipoArma(modelo).nome : modelo.tipo === 'secundaria' ? D.MAO_ESQUERDA[modelo.mao].nome : R.definicao(modelo).tipo;
-    return '<div class="item item-com-icone carta-rara"><div class="icone-pequeno borda-rara">' + F.icone(modelo) + '</div>'
+    // Henri (28/11/2026): a raridade é surpresa: ícone cinza com "?" amarelo e as chances de comum a lendária
+    var NI = D.ITEM_NIVEL, chances = { lendaria: NI.mercadoLendaria || 0, epica: NI.mercadoEpica || 0, rara: NI.mercadoRara || 0 };
+    chances.comum = Math.max(0, 1 - chances.lendaria - chances.epica - chances.rara);
+    var podeVir = ['comum', 'rara', 'epica', 'lendaria'].filter(function (k) { return chances[k] > 0; }).map(function (k) {
+      return '<span class="raridade-' + k + '">' + D.raridades[k].nome + ' ' + fmtDec(Math.round(chances[k] * 1000) / 10) + '%</span>';
+    }).join(' · ');
+    return '<div class="item item-com-icone carta-misterio"><div class="icone-pequeno icone-misterio">' + F.icone(modelo) + '<b aria-hidden="true">?</b></div>'
       + '<div class="item-texto"><div><strong>' + nome + '</strong> <span class="suave pequeno">nível ' + n0 + '–' + n1 + '</span></div>'
+      + '<div class="pequeno">Pode vir de <span class="raridade-comum">Comum</span> a <span class="raridade-lendaria">Lendária</span>: ' + podeVir + '</div>'
       + '<div class="suave">' + desc + ' · ' + preco.toLocaleString('pt-BR') + ' de ouro</div></div>'
       + '<div class="item-acoes">' + (falta > 0 ? '<span class="suave">Faltam ' + falta.toLocaleString('pt-BR') + ' de ouro</span>' : '')
       + '<button class="btn" data-acao="comprar" data-tipo="' + modelo.tipo + '" data-especifico="' + (especifico || '') + '"' + (falta > 0 ? ' disabled' : '') + '>Comprar</button></div></div>';

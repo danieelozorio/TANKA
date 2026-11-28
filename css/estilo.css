@@ -2607,3 +2607,9 @@ html.arrastando, .pg-mochila .mochila [data-acao="item"] { -webkit-user-drag: no
 
 /* Ranking: botão de atacar só com as espadas (Henri, 27/11/2026: "⚔ Atacar" quebrava a tabela no celular) */
 html .ranking .ranking-acoes .btn[data-acao="ranking-atacar"] { min-width: 0; min-height: 0; padding: .3rem .55rem; font-size: 1.05rem; line-height: 1; letter-spacing: 0; }
+
+/* Mercado: item de raridade surpresa (Henri, 28/11/2026) */
+.icone-misterio { position: relative; border: 2px solid #6b6b6b; background: #2a2a2a; border-radius: 8px; }
+.icone-misterio > :not(b) { filter: grayscale(1) brightness(.55); }
+.icone-misterio b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 700 2.2rem/1 Georgia, serif;
+  color: #ffd23f; text-shadow: 0 0 6px rgba(0, 0, 0, .9), 0 2px 0 #7a5a00; pointer-events: none; }
