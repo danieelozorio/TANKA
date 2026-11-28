@@ -2759,18 +2759,13 @@
       desc = Object.keys(def.bonus).map(function (k) { return D.bonus[k] + ' +' + R.bonusDoNivel(def.bonus[k][1], n0, 0) + '–' + R.bonusDoNivel(def.bonus[k][1], n1, 0.7); }).join(' · ');
     }
     var nome = modelo.tipo === 'arma' ? R.tipoArma(modelo).nome : modelo.tipo === 'secundaria' ? D.MAO_ESQUERDA[modelo.mao].nome : R.definicao(modelo).tipo;
-    // Henri (28/11/2026): a raridade é surpresa: ícone cinza com "?" amarelo e as chances de comum a lendária
-    var NI = D.ITEM_NIVEL, chances = { lendaria: NI.mercadoLendaria || 0, epica: NI.mercadoEpica || 0, rara: NI.mercadoRara || 0 };
-    chances.comum = Math.max(0, 1 - chances.lendaria - chances.epica - chances.rara);
-    var podeVir = ['comum', 'rara', 'epica', 'lendaria'].filter(function (k) { return chances[k] > 0; }).map(function (k) {
-      return '<span class="raridade-' + k + '">' + D.raridades[k].nome + ' ' + fmtDec(Math.round(chances[k] * 1000) / 10) + '%</span>';
-    }).join(' · ');
-    return '<div class="item item-com-icone carta-misterio"><div class="icone-pequeno icone-misterio">' + F.icone(modelo) + '<b aria-hidden="true">?</b></div>'
-      + '<div class="item-texto"><div><strong>' + nome + '</strong> <span class="suave pequeno">nível ' + n0 + '–' + n1 + '</span></div>'
-      + '<div class="pequeno">Pode vir de <span class="raridade-comum">Comum</span> a <span class="raridade-lendaria">Lendária</span>: ' + podeVir + '</div>'
-      + '<div class="suave">' + desc + ' · ' + preco.toLocaleString('pt-BR') + ' de ouro</div></div>'
-      + '<div class="item-acoes">' + (falta > 0 ? '<span class="suave">Faltam ' + falta.toLocaleString('pt-BR') + ' de ouro</span>' : '')
-      + '<button class="btn" data-acao="comprar" data-tipo="' + modelo.tipo + '" data-especifico="' + (especifico || '') + '"' + (falta > 0 ? ' disabled' : '') + '>Comprar</button></div></div>';
+    // Henri (28/11/2026): raridade surpresa (ícone cinza com "?"); linha em colunas alinhadas, ícone pequeno.
+    // As chances (comum a lendária) ficam uma vez só, no topo da seção (mercadoPartes).
+    return '<div class="merc-linha"><div class="icone-misterio">' + F.icone(modelo) + '<b aria-hidden="true">?</b></div>'
+      + '<div class="merc-nome"><strong>' + nome + '</strong><small class="suave">nível ' + n0 + '–' + n1 + '</small></div>'
+      + '<div class="merc-desc suave">' + desc + '</div>'
+      + '<div class="merc-preco' + (falta > 0 ? ' menos' : ' cor-ouro') + '"' + (falta > 0 ? ' title="Faltam ' + falta.toLocaleString('pt-BR') + ' de ouro"' : '') + '>' + preco.toLocaleString('pt-BR') + '</div>'
+      + '<button class="btn btn-pequeno" data-acao="comprar" data-tipo="' + modelo.tipo + '" data-especifico="' + (especifico || '') + '"' + (falta > 0 ? ' disabled' : '') + '>Comprar</button></div>';
   }
   function linhaMercado(modelo) {
     var p = estado.personagem, r = D.raridades[modelo.raridade], preco = r.compra, rep = r.compraReputacao || 0;
@@ -3256,20 +3251,30 @@
     }
     return mercadoPartesTudo(p);
   }
+  // Topo da Loja do Reino: nível, chances de cada raridade (uma vez só) e preço.
+  function mercadoTopoHtml(p, nivelTxt) {
+    var NI = D.ITEM_NIVEL, ch = { lendaria: NI.mercadoLendaria || 0, epica: NI.mercadoEpica || 0, rara: NI.mercadoRara || 0 };
+    ch.comum = Math.max(0, 1 - ch.lendaria - ch.epica - ch.rara);
+    var barra = ['comum', 'rara', 'epica', 'lendaria'].map(function (k) { return '<i class="fundo-' + k + '" style="width:' + (ch[k] * 100) + '%"></i>'; }).join('');
+    var nomes = ['comum', 'rara', 'epica', 'lendaria'].map(function (k) {
+      return '<span class="raridade-' + k + '">' + D.raridades[k].nome + ' ' + fmtDec(Math.round(ch[k] * 1000) / 10) + '%</span>';
+    }).join(' · ');
+    return '<div class="merc-topo"><div><strong>Raridade surpresa:</strong> pode vir de Comum a Lendária</div><div class="merc-barra">' + barra + '</div>'
+      + '<div class="pequeno">' + nomes + '</div><div class="suave pequeno">Nível sorteado entre ' + nivelTxt + ' · '
+      + '<span class="cor-ouro">' + R.precoMercado(p).toLocaleString('pt-BR') + ' de ouro</span> cada</div></div>';
+  }
   // A Loja em partes: no computador vão todas juntas; no celular, uma por vez (fichas no topo).
   function mercadoPartes(p) {
     var nivelTxt = '<strong>' + Math.max(1, p.nivel - D.ITEM_NIVEL.variacao) + ' e ' + Math.min(D.ITEM_NIVEL.maximo, p.nivel + D.ITEM_NIVEL.variacao) + '</strong>';
     return {
       jogadores: '<h3 class="subtitulo">Itens dos jogadores</h3><div id="mercado-jogadores">' + mercadoJogadoresHtml() + '</div>',
-      reino: '<p class="suave pequeno">Cada compra vem com nível sorteado entre ' + nivelTxt
-        + ' (o seu level ±' + D.ITEM_NIVEL.variacao + '). Qualidade: <span class="raridade-rara">Rara</span> ' + Math.round(D.ITEM_NIVEL.mercadoRara * 100) + '%, '
-        + '<span class="raridade-epica">Épica</span> ' + Math.round((D.ITEM_NIVEL.mercadoEpica || 0) * 100) + '%, <span class="raridade-lendaria">Lendária</span> ' + Math.round((D.ITEM_NIVEL.mercadoLendaria || 0) * 100) + '%; o resto vem <span class="raridade-comum">Comum</span>.</p>'
-        + '<h3 class="subtitulo">Armas de ' + nomeClasseP(p) + '</h3><div class="itens">'
+      reino: mercadoTopoHtml(p, nivelTxt)
+        + '<h3 class="subtitulo">Armas de ' + nomeClasseP(p) + '</h3><div class="merc-lista">'
         + R.armasPermitidas(p).map(function (a) { return linhaMercadoNivel({ tipo: 'arma', classe: D.TIPOS_ARMA[a].classe, arma: a, raridade: 'rara', encanto: 0 }, a); }).join('') + '</div>'
-        + (R.maoPermitida(p).length ? '<h3 class="subtitulo">Mão esquerda</h3><div class="itens">' + R.maoPermitida(p).map(function (m) {
+        + (R.maoPermitida(p).length ? '<h3 class="subtitulo">Mão esquerda</h3><div class="merc-lista">' + R.maoPermitida(p).map(function (m) {
           return linhaMercadoNivel({ tipo: 'secundaria', classe: null, mao: m, raridade: 'rara', encanto: 0 }, m);
         }).join('') + '</div>' : '')
-        + '<h3 class="subtitulo">Armaduras</h3><p class="suave pequeno">Colar e anel só nas masmorras.</p><div class="itens">'
+        + '<h3 class="subtitulo">Armaduras <small class="suave">(colar e anel só nas masmorras)</small></h3><div class="merc-lista">'
         + R.TIPOS_ARMADURA.map(function (tipo) { return linhaMercadoNivel({ tipo: tipo, classe: p.classe, raridade: 'rara', encanto: 0 }, ''); }).join('') + '</div>',
       vitrine: vitrineHtml(p),
       pocoes: '<h3 class="subtitulo">Poções</h3><div class="itens">' + linhaPocaoVida(p) + linhaPoteEstamina(p) + '</div>',
