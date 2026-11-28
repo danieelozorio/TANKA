@@ -2609,24 +2609,25 @@ html.arrastando, .pg-mochila .mochila [data-acao="item"] { -webkit-user-drag: no
 html .ranking .ranking-acoes .btn[data-acao="ranking-atacar"] { min-width: 0; min-height: 0; padding: .3rem .55rem; font-size: 1.05rem; line-height: 1; letter-spacing: 0; }
 
 /* Mercado: raridade surpresa e lista alinhada (Henri, 28/11/2026) */
-.merc-topo { padding: .6rem .8rem; margin: .3rem 0 .6rem; border: 1px solid rgba(201, 162, 39, .35); border-radius: 8px; background: rgba(0, 0, 0, .18); display: grid; gap: .25rem; }
+.merc-topo { padding: .4rem .7rem; margin: .2rem 0 .4rem; border: 1px solid rgba(201, 162, 39, .35); border-radius: 8px; background: rgba(0, 0, 0, .18); display: grid; gap: .25rem; }
 .merc-barra { display: flex; height: 7px; border-radius: 4px; overflow: hidden; max-width: 420px; }
 .merc-barra i { display: block; height: 100%; }
 .merc-barra .fundo-comum { background: #9d9d9d; } .merc-barra .fundo-rara { background: #3f8fe0; }
 .merc-barra .fundo-epica { background: #a35ee0; } .merc-barra .fundo-lendaria { background: #f0a020; }
-.merc-lista { display: grid; border: 1px solid rgba(255, 255, 255, .08); border-radius: 8px; overflow: hidden; }
-.merc-linha { display: grid; grid-template-columns: 38px minmax(110px, 1fr) minmax(0, 2fr) 90px auto; align-items: center; gap: .7rem; padding: .35rem .6rem; }
+.merc-lista { display: grid; margin-bottom: .2rem; border: 1px solid rgba(255, 255, 255, .08); border-radius: 8px; overflow: hidden; }
+.merc-linha { display: grid; grid-template-columns: 28px minmax(120px, 1fr) minmax(0, 2fr) 80px auto; align-items: center; gap: .6rem; padding: .15rem .5rem; }
+.merc-linha .btn { padding: .15rem .6rem; min-height: 0; }
 .merc-linha + .merc-linha { border-top: 1px solid rgba(255, 255, 255, .07); }
 .merc-linha:hover { background: rgba(255, 255, 255, .04); }
-.merc-nome { display: flex; flex-direction: column; line-height: 1.15; }
+.merc-nome { line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .merc-desc { font-size: .88rem; }
 .merc-preco { text-align: right; font-variant-numeric: tabular-nums; }
-.icone-misterio { position: relative; width: 38px; height: 38px; border: 2px solid #6b6b6b; background: #2a2a2a; border-radius: 6px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.icone-misterio { position: relative; width: 28px; height: 28px; border: 2px solid #6b6b6b; background: #2a2a2a; border-radius: 6px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .icone-misterio > :not(b) { filter: grayscale(1) brightness(.55); max-width: 100%; max-height: 100%; }
-.icone-misterio b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 700 1.5rem/1 Georgia, serif;
+.icone-misterio b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 700 1.15rem/1 Georgia, serif;
   color: #ffd23f; text-shadow: 0 0 5px rgba(0, 0, 0, .9), 0 2px 0 #7a5a00; pointer-events: none; }
 @media (max-width: 640px) {
-  .merc-linha { grid-template-columns: 34px minmax(0, 1fr) auto; row-gap: .1rem; }
-  .icone-misterio { width: 34px; height: 34px; grid-row: span 2; }
+  .merc-linha { grid-template-columns: 28px minmax(0, 1fr) auto; row-gap: 0; column-gap: .5rem; }
+  .icone-misterio { width: 28px; height: 28px; grid-row: span 2; }
   .merc-desc { grid-column: 2; font-size: .8rem; } .merc-preco { grid-column: 3; grid-row: 1; } .merc-linha .btn { grid-column: 3; grid-row: 2; }
 }

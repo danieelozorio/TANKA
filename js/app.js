@@ -2762,7 +2762,7 @@
     // Henri (28/11/2026): raridade surpresa (ícone cinza com "?"); linha em colunas alinhadas, ícone pequeno.
     // As chances (comum a lendária) ficam uma vez só, no topo da seção (mercadoPartes).
     return '<div class="merc-linha"><div class="icone-misterio">' + F.icone(modelo) + '<b aria-hidden="true">?</b></div>'
-      + '<div class="merc-nome"><strong>' + nome + '</strong><small class="suave">nível ' + n0 + '–' + n1 + '</small></div>'
+      + '<div class="merc-nome"><strong>' + nome + '</strong> <small class="suave">nv ' + n0 + '–' + n1 + '</small></div>'
       + '<div class="merc-desc suave">' + desc + '</div>'
       + '<div class="merc-preco' + (falta > 0 ? ' menos' : ' cor-ouro') + '"' + (falta > 0 ? ' title="Faltam ' + falta.toLocaleString('pt-BR') + ' de ouro"' : '') + '>' + preco.toLocaleString('pt-BR') + '</div>'
       + '<button class="btn btn-pequeno" data-acao="comprar" data-tipo="' + modelo.tipo + '" data-especifico="' + (especifico || '') + '"' + (falta > 0 ? ' disabled' : '') + '>Comprar</button></div>';
