@@ -51,9 +51,11 @@
       return U.download({ url: v.webUrl, version: String(v.web) + (motivo ? '-z' : ''), checksum: v.checksum || '' });
     }
     if (!v.manifestoUrl) return inteiro('');
-    return fetch(v.manifestoUrl, { cache: 'no-store' }).then(function (r) {
-      if (!r.ok) throw new Error('manifesto ' + r.status);
-      return r.json();
+    // pelo HTTP nativo (o fetch do WebView é barrado pelo CORS do GitHub), igual ao versao.json
+    if (!H || !H.get) return inteiro('sem CapacitorHttp');
+    return H.get({ url: v.manifestoUrl, responseType: 'json' }).then(function (r) {
+      if (!r || r.status >= 400) throw new Error('manifesto ' + (r && r.status));
+      return typeof r.data === 'string' ? JSON.parse(r.data) : r.data;
     }).then(function (m) {
       var lista = m && (m.arquivos || m);
       if (!Array.isArray(lista) || !lista.length) throw new Error('manifesto vazio');
