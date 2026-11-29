@@ -41,6 +41,26 @@
   // Jogo novo: atualização OBRIGATÓRIA (pedido do Henri, 16/11/2026). Jogo velho no app briga com o servidor novo
   // ("jogado em outra aba"), então o app cobre a tela, baixa e reinicia; se falhar, só dá para tentar de novo.
   var atualizando = false;
+  // Atualização "só o que mudou" (Henri, 28/11/2026): o versao.json traz manifestoUrl, a lista de todos os arquivos do
+  // jogo com o SHA-256 de cada um. O plugin copia do próprio app (ou do cache) os que não mudaram e baixa só os novos.
+  // Se a lista não vier ou der qualquer erro, baixa o pacote inteiro (.zip), como antes.
+  function baixarPacote(v) {
+    function inteiro(motivo) {
+      if (motivo) console.warn('[eldrin-app] delta falhou, baixando o pacote inteiro: ' + motivo);
+      try { localStorage.setItem('eldrin.app.ultimoDownload', 'zip'); } catch (e) { /* ignora */ }
+      return U.download({ url: v.webUrl, version: String(v.web) + (motivo ? '-z' : ''), checksum: v.checksum || '' });
+    }
+    if (!v.manifestoUrl) return inteiro('');
+    return fetch(v.manifestoUrl, { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('manifesto ' + r.status);
+      return r.json();
+    }).then(function (m) {
+      var lista = m && (m.arquivos || m);
+      if (!Array.isArray(lista) || !lista.length) throw new Error('manifesto vazio');
+      try { localStorage.setItem('eldrin.app.ultimoDownload', 'delta'); } catch (e) { /* ignora */ }
+      return U.download({ url: v.webUrl, version: String(v.web), manifest: lista });
+    }).catch(function (e) { return inteiro((e && (e.message || e.code)) || String(e)); });
+  }
   function oferecerJogo(v) {
     if (atualizando) return;
     atualizando = true;
@@ -49,13 +69,13 @@
       + 'padding:24px;text-align:center;background:rgba(7,8,12,.96);color:#e8dcc4;font:16px/1.5 Georgia,serif';
     function baixar() {
       d.innerHTML = '<strong style="color:#f4d9a0;font-size:20px">Atualizando o Eldrin…</strong>'
-        + '<div style="margin-top:8px">Versão nova do jogo' + (v.tamanhoMB ? ' (' + v.tamanhoMB + ' MB)' : '') + ': <span id="app-atualizar-pct">0%</span></div>'
+        + '<div style="margin-top:8px">Versão nova do jogo' + (v.manifestoUrl ? ' (só o que mudou)' : v.tamanhoMB ? ' (' + v.tamanhoMB + ' MB)' : '') + ': <span id="app-atualizar-pct">0%</span></div>'
         + '<small style="color:#a8987a;margin-top:6px">Não feche o app. Ele reinicia sozinho no fim.</small>';
       var ouvinte = U.addListener && U.addListener('download', function (e) {
         var el = document.getElementById('app-atualizar-pct');
         if (el && e && e.percent !== undefined) el.textContent = Math.round(e.percent) + '%';
       });
-      U.download({ url: v.webUrl, version: String(v.web), checksum: v.checksum || '' }).then(function (pacote) {
+      baixarPacote(v).then(function (pacote) {
         return U.set({ id: pacote.id });   // troca o jogo e reinicia
       }).catch(function (erro) {
         if (ouvinte && ouvinte.then) ouvinte.then(function (o) { o.remove(); });
@@ -94,7 +114,7 @@
     var ouvinte = U.addListener && U.addListener('download', function (e) {
       if (e && e.percent !== undefined) aviso('⬇ Baixando a versão nova do jogo… ' + Math.round(e.percent) + '%');
     });
-    U.download({ url: v.webUrl, version: String(v.web), checksum: v.checksum || '' }).then(function (pacote) {
+    baixarPacote(v).then(function (pacote) {
       return (U.next ? U.next({ id: pacote.id }) : Promise.resolve()).then(function () {
         pronto = pacote;
         aviso('✔ Versão nova pronta: entra na próxima vez que abrir o app', 5000);
@@ -128,7 +148,7 @@
     var chave = 'web' + v.web;
     if (!forcar && jaDisseDepois(chave)) { baixarEmSegundoPlano(v); return; }
     var d = caixa('<strong style="color:#f4d9a0">⬆ Versão nova do Eldrin: v' + v.web + '</strong><br>'
-      + 'Você está na v' + VERSAO.web + '.' + (v.tamanhoMB ? ' Download de ' + v.tamanhoMB + ' MB.' : '') + '<br>'
+      + 'Você está na v' + VERSAO.web + '.' + (v.manifestoUrl ? ' Baixa só o que mudou.' : v.tamanhoMB ? ' Download de ' + v.tamanhoMB + ' MB.' : '') + '<br>'
       + botao('Atualizar agora', true) + botao('Depois'));
     var bs = d.querySelectorAll('button');
     bs[0].onclick = function () { d.remove(); oferecerJogo(v); };

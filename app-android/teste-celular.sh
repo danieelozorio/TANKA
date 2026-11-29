@@ -15,5 +15,7 @@ sleep 20
 adb exec-out screencap -p > tela-3.png
 adb logcat -d > logcat-tudo.txt
 grep -iE "capacitor|capgo|updater|eldrin|chromium|AndroidRuntime" logcat-tudo.txt | tail -400 > logcat.txt || true
+echo "logcat — builtin: $(grep -ci 'builtin' logcat-tudo.txt) manifest: $(grep -ci 'manifest' logcat-tudo.txt)" >> teste.txt
+grep -iE 'manifest|builtin|delta' logcat-tudo.txt | tail -40 >> teste.txt || true
 cat teste.txt
 true

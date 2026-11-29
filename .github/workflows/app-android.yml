@@ -139,7 +139,15 @@ jobs:
           MB=$(node -e "console.log((require('fs').statSync('eldrin-web.zip').size/1048576).toFixed(1))")
           SOMA=$(sha256sum eldrin-web.zip | cut -d' ' -f1)   # o app confere o arquivo baixado (o plugin exige)
           gh release upload app-web eldrin-web.zip --clobber
-          node -e "require('fs').writeFileSync('versao.json', JSON.stringify({ web: $N, webUrl: '$REPO_URL/app-web/eldrin-web.zip', checksum: '$SOMA', tamanhoMB: $MB, apk: $APK_NUM, pushDesde: Number('$PUSH_DESDE') || 0, apkUrl: '$REPO_URL/app-android/Eldrin-app.apk', apkMinimo: 0, webMinimo: Math.max(Number(require('./antigo.json').webMinimo) || 0, Number((require('fs').existsSync('app-android/web-minimo.txt') ? require('fs').readFileSync('app-android/web-minimo.txt', 'utf8') : '0').trim()) || 0) }, null, 1))"
+          # Atualização "só o que mudou" (28/11/2026): lista de arquivos com SHA-256 (o app baixa só os diferentes).
+          cp app-android/www/index.html index-$N.html
+          COMMIT=$GITHUB_SHA URL_INDEX=$REPO_URL/app-web/index-$N.html node ferramentas/manifesto_app.js manifesto-$N.json
+          gh release upload app-web index-$N.html manifesto-$N.json --clobber
+          # guarda só as 5 últimas listas (quem está no meio de uma atualização ainda acha os arquivos)
+          gh release view app-web --json assets -q '.assets[].name' | grep -E '^(index|manifesto)-[0-9]+\.(html|json)$' | while read A; do
+            V=$(echo "$A" | sed -E 's/^[a-z]+-([0-9]+)\..*/\1/'); if [ "$V" -lt $((N - 5)) ]; then gh release delete-asset app-web "$A" -y || true; fi
+          done
+          node -e "require('fs').writeFileSync('versao.json', JSON.stringify({ web: $N, webUrl: '$REPO_URL/app-web/eldrin-web.zip', checksum: '$SOMA', tamanhoMB: $MB, manifestoUrl: '$REPO_URL/app-web/manifesto-$N.json', apk: $APK_NUM, pushDesde: Number('$PUSH_DESDE') || 0, apkUrl: '$REPO_URL/app-android/Eldrin-app.apk', apkMinimo: 0, webMinimo: Math.max(Number(require('./antigo.json').webMinimo) || 0, Number((require('fs').existsSync('app-android/web-minimo.txt') ? require('fs').readFileSync('app-android/web-minimo.txt', 'utf8') : '0').trim()) || 0) }, null, 1))"
           cat versao.json
           gh release upload app-web versao.json --clobber
 
@@ -157,9 +165,11 @@ jobs:
           ELDRIN_VERSAO_WEB=2 ELDRIN_PUSH_DESDE=$PUSH_DESDE ELDRIN_VERSOES_URL=$REPO_URL/app-teste/versao.json node ferramentas/montar_app.js
           (cd app-android/www && zip -qr -9 ../../eldrin-web.zip .)
           SOMA=$(sha256sum eldrin-web.zip | cut -d' ' -f1)
-          node -e "require('fs').writeFileSync('versao.json', JSON.stringify({ web: 2, webUrl: '$REPO_URL/app-teste/eldrin-web.zip', checksum: '$SOMA', tamanhoMB: 43, apk: 0 }))"
+          cp app-android/www/index.html index-2.html
+          COMMIT=$GITHUB_SHA URL_INDEX=$REPO_URL/app-teste/index-2.html node ferramentas/manifesto_app.js manifesto-2.json
+          node -e "require('fs').writeFileSync('versao.json', JSON.stringify({ web: 2, webUrl: '$REPO_URL/app-teste/eldrin-web.zip', checksum: '$SOMA', tamanhoMB: 43, manifestoUrl: '$REPO_URL/app-teste/manifesto-2.json', apk: 0 }))"
           gh release view app-teste >/dev/null 2>&1 || gh release create app-teste --prerelease --latest=false --title "App Android: prints do teste" --notes "Teste do celular virtual."
-          gh release upload app-teste eldrin-web.zip versao.json --clobber
+          gh release upload app-teste eldrin-web.zip versao.json index-2.html manifesto-2.json --clobber
       - name: Testar no celular virtual (Android 15)
         if: steps.decide.outputs.apk == 'sim' && github.ref != 'refs/heads/main'
         uses: reactivecircus/android-emulator-runner@v2

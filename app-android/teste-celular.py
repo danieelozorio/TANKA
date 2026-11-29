@@ -65,5 +65,6 @@ try:
     print('depois — ELDRIN_APP:', js('JSON.stringify(window.ELDRIN_APP)'))
     print('depois — versões:', js('new Promise(r=>setTimeout(()=>r(JSON.stringify(window.EldrinNativo && EldrinNativo.versao())),6000))'))
     print('depois — updater atual:', js('Capacitor.Plugins.CapacitorUpdater.current().then(r=>JSON.stringify(r))'))
+    print('depois — como baixou (delta ou zip):', js('localStorage.getItem("eldrin.app.ultimoDownload")'))
 except Exception as e:
     print('depois:', e)

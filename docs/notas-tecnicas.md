@@ -1835,3 +1835,12 @@ GoatCounter (sem cookies) no `index.html` e no `jogar/index.html`, antes do `</h
 ## Mercado: raridade surpresa (Henri, 28/11/2026)
 - `linhaMercadoNivel`: ícone cinza (`.icone-misterio`, grayscale) com "?" amarelo e as chances (comum a lendária, de
   `ITEM_NIVEL.mercado*`). `mercadoPrecoMult` 3 → 4.
+
+## App: atualização "só o que mudou" (Henri, 28/11/2026)
+- `ferramentas/manifesto_app.js` lista os arquivos de `app-android/www` com SHA-256 (formato `manifest` do
+  @capgo/capacitor-updater): `download_url` = raw.githubusercontent.com no commit exato (index.html: asset `index-N.html`
+  do release). O workflow sobe `manifesto-N.json` + `index-N.html` no release app-web (guarda as 5 últimas) e põe
+  `manifestoUrl` no versao.json.
+- `js/app-nativo.js` `baixarPacote(v)`: com manifestoUrl chama `U.download({ url, version, manifest })`; o plugin copia
+  os arquivos iguais de dentro do APK (assets/public) ou do cache (capgo_downloads) e baixa só os diferentes. Qualquer
+  erro → pacote inteiro (zip, versão "N-z"). `localStorage['eldrin.app.ultimoDownload']` = 'delta' | 'zip'.
