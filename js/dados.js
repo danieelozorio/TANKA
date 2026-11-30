@@ -380,7 +380,7 @@ Tanka.dados = {
     espada2m: { nome: 'Espada de Duas Mãos', classe: 'cavaleiro', vel: 'devagar', fator: 1.4, duasMaos: true },
     machado: { nome: 'Machado', classe: 'cavaleiro', vel: 'normal', fator: 1 },
     arco: { nome: 'Arco', classe: 'arqueiro', vel: 'normal', fator: 1 },
-    besta: { nome: 'Besta', classe: 'arqueiro', vel: 'devagar', fator: 1.25 },
+    besta: { nome: 'Besta', classe: 'arqueiro', vel: 'normal', fator: 1.25 },   // Henri, 30/11/2026: velocidade normal (era devagar), dano igual
     // normal de duas mãos: 1,12 (= os +12% que as lentas de duas mãos rendem para pagar a mão esquerda)
     balestra: { nome: 'Balestra', classe: 'arqueiro', vel: 'normal', fator: 1.12, duasMaos: true },
     adaga: { nome: 'Adaga', classe: 'arqueiro', vel: 'rapida', fator: 0.83, proibe: ['aljava'] },

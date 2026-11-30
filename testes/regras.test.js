@@ -1772,7 +1772,7 @@ teste('tipos de arma equilibrados: o fator vale para o golpe inteiro (arma + her
   for (const b of [0, 10, 40]) {
     const normal = dpt('arco', b);
     assert.ok(Math.abs(dpt('adaga', b) / normal - 1) < 0.01, 'rápida = normal');
-    assert.ok(Math.abs(dpt('besta', b) / normal - 1) < 0.01, 'lenta de uma mão = normal');
+    assert.ok(Math.abs(dpt('besta', b) / normal - 1.25) < 0.01, 'besta: velocidade normal e golpe +25% (Henri, 30/11/2026)');
     assert.ok(Math.abs(dpt('espada2m', b) / normal - 1.12) < 0.01, 'lenta de duas mãos = +12%');
     assert.ok(Math.abs(dpt('balestra', b) / normal - 1.12) < 0.01, 'balestra (normal de duas mãos) = +12%');
     assert.ok(Math.abs(dpt('martelo', b) / normal - 1) < 0.01, 'martelo (normal) = normal');

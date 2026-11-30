@@ -1844,3 +1844,7 @@ GoatCounter (sem cookies) no `index.html` e no `jogar/index.html`, antes do `</h
 - `js/app-nativo.js` `baixarPacote(v)`: com manifestoUrl chama `U.download({ url, version, manifest })`; o plugin copia
   os arquivos iguais de dentro do APK (assets/public) ou do cache (capgo_downloads) e baixa só os diferentes. Qualquer
   erro → pacote inteiro (zip, versão "N-z"). `localStorage['eldrin.app.ultimoDownload']` = 'delta' | 'zip'.
+
+## Besta com velocidade normal (Henri, 30/11/2026)
+- `TIPOS_ARMA.besta.vel`: devagar → normal, `fator` continua 1,25 (Henri pediu para não mexer no dano). Arco, Besta e Balestra
+  agora têm a mesma velocidade; a Besta fica com golpe 25% mais forte que o Arco. `tanka_dados()` regenerado.
