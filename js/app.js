@@ -2713,10 +2713,11 @@
       html += '<div class="venda-lote"><span class="suave pequeno">Selecionar:</span>'
         + [['comum', 'Comuns'], ['rara', 'Até Raras'], ['epica', 'Até Épicas']].map(function (x) {
           return '<button class="chip-raridade raridade-' + x[0] + '" data-acao="lote-ate" data-valor="' + x[0] + '">' + x[1] + '</button>';
-        }).join('') + '<button class="chip-raridade" data-acao="lote-limpar">Limpar</button>'
+        }).join('') + '<button class="chip-raridade" data-acao="lote-tudo">Todos</button><button class="chip-raridade" data-acao="lote-limpar">Limpar</button>'
         + '<span class="lote-total" id="lote-total"></span>'
         + '<button class="btn perigo btn-pequeno" id="lote-vender" data-acao="lote-vender"></button>'
         + '<p class="suave pequeno lote-dica">Toque nos itens para marcar. Itens com cadeado não podem ser vendidos.</p></div>';
+      if (lote.balao) html += balaoVenderTudoHtml(lote);
     }
     return html + '</div>';
   }
@@ -2736,6 +2737,17 @@
     });
     vazias.forEach(function (el) { grade.appendChild(el); });
     atualizarTotalLote();
+  }
+  // Vender tudo da bolsa (Henri, 29/11/2026): "Todos" marca todo item vendável; ao vender tudo, abre um balão para confirmar.
+  function idsVendaveis(p) { return R.mochila(p).filter(function (i) { return R.podeVender(p, i); }).map(function (i) { return i.id; }); }
+  function balaoVenderTudoHtml(lote) {
+    var p = estado.personagem, ids = Object.keys(lote.ids), cont = {};
+    p.inventario.forEach(function (i) { if (lote.ids[i.id]) cont[i.raridade] = (cont[i.raridade] || 0) + 1; });
+    var partes = R.RARIDADES.filter(function (k) { return cont[k]; }).map(function (k) { return '<span class="raridade-' + k + '">' + cont[k] + ' ' + D.raridades[k].nome + '</span>'; }).join(' · ');
+    return '<div class="zoom-fundo"><div class="zoom-janela balao-vender-tudo"><h3>Vender TUDO da bolsa?</h3>'
+      + '<p>Você vai vender <strong>todos os ' + ids.length + ' itens</strong> da bolsa por <strong class="cor-ouro">+' + R.valorVenda(p, ids).toLocaleString('pt-BR') + ' de ouro</strong>.</p>'
+      + '<p class="pequeno">' + partes + '</p><p class="suave pequeno">Itens equipados e com cadeado ficam. Não dá para desfazer.</p>'
+      + '<div class="linha-form"><button class="btn perigo" data-acao="lote-vender-tudo">Vender tudo</button><button class="btn secundario" data-acao="lote-balao-fechar">Cancelar</button></div></div></div>';
   }
   function atualizarTotalLote() {
     var lote = estado.vendaLote, total = document.getElementById('lote-total'), botao = document.getElementById('lote-vender');
@@ -6890,15 +6902,28 @@
         estado.vendaLote.confirmar = false;
         aplicarVisaoMochila();
         break;
+      case 'lote-tudo':
+        estado.vendaLote.ids = {};
+        idsVendaveis(p).forEach(function (id) { estado.vendaLote.ids[id] = true; });
+        estado.vendaLote.confirmar = false;
+        aplicarVisaoMochila();
+        break;
+      case 'lote-balao-fechar':
+        estado.vendaLote.balao = false; telaJogo(); atualizarTotalLote();
+        break;
       case 'lote-limpar':
         estado.vendaLote.ids = {};
         estado.vendaLote.confirmar = false;
         aplicarVisaoMochila();
         break;
-      case 'lote-vender': {
+      case 'lote-vender': case 'lote-vender-tudo': {
         var lt = estado.vendaLote, idsLote = Object.keys(lt.ids);
         if (!idsLote.length) break;
-        if (!lt.confirmar) { lt.confirmar = true; atualizarTotalLote(); break; }
+        var todosVend = idsVendaveis(p);
+        if (el.dataset.acao === 'lote-vender' && todosVend.length && todosVend.every(function (id) { return lt.ids[id]; })) {
+          lt.balao = true; telaJogo(); atualizarTotalLote(); break;   // vender tudo: confirma no balão
+        }
+        if (el.dataset.acao === 'lote-vender' && !lt.confirmar) { lt.confirmar = true; atualizarTotalLote(); break; }
         var vendeu = R.venderVarios(p, idsLote);
         estado.vendaLote = { ids: {}, confirmar: false };
         if (vendeu.vendidos) acaoServidor('venderVarios', idsLote);

@@ -2631,3 +2631,8 @@ html .ranking .ranking-acoes .btn[data-acao="ranking-atacar"] { min-width: 0; mi
   .icone-misterio { width: 28px; height: 28px; grid-row: span 2; }
   .merc-desc { grid-column: 2; font-size: .8rem; } .merc-preco { grid-column: 3; grid-row: 1; } .merc-linha .btn { grid-column: 3; grid-row: 2; }
 }
+
+/* Balão de vender tudo da bolsa (Henri, 29/11/2026) */
+.balao-vender-tudo { max-width: 420px; text-align: center; }
+.balao-vender-tudo h3 { color: #e06a5a; margin-top: 0; }
+.balao-vender-tudo .linha-form { justify-content: center; }
