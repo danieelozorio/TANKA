@@ -72,6 +72,7 @@ Tanka.regras = (function () {
     if (TIPOS_ARMADURA.indexOf(tipo) >= 0) item.variacao = Math.floor(rng() * D.SUFIXOS_ARMA[raridade].length);
     if (tipo !== 'arma') item.bonus = sortearBonus(item, rng);
     if (tipo === 'arma' || tipo === 'secundaria') item.atrV3 = true;   // já nasce com o atributo de 17/11/2026
+    if (tipo === 'secundaria') item.maoV4 = true;   // já nasce com a Aljava/Shuriken de 02/12/2026
     return item;
   }
   // Atributo fixo da mão esquerda (escudo/manopla FOR, livro/orbe INT, Leve DES), na faixa de 1 atributo das armas do
@@ -1303,6 +1304,18 @@ Tanka.regras = (function () {
         if (am) i.bonus[am[0]] = (i.bonus[am[0]] || 0) + am[1];
       }
       i.atrV3 = true;
+    });
+    // Mão esquerda (Daniel, 02/12/2026): Aljava troca o dano % pelo dano da Garra (pelo nível e qualidade do item);
+    // Shuriken com o dano da Adaga (o dano salvo sobe na mesma proporção: 3 -> 5 no valor raro).
+    p.inventario.forEach(function (i) {
+      if (i.tipo !== 'secundaria' || i.maoV4 || !i.bonus) return;
+      var def = definicao(i), idx = RARIDADES.indexOf(i.raridade);
+      if (i.mao === 'aljava' && i.bonus.danoPct != null) {
+        delete i.bonus.danoPct;
+        i.bonus.dano = (i.bonus.dano || 0) + (i.nivel ? bonusDoNivel(def.bonus.dano[1], i.nivel, i.qualidade != null ? i.qualidade : 0.55) : def.bonus.dano[idx]);
+      }
+      if (i.mao === 'shuriken' && i.bonus.dano) i.bonus.dano = Math.max(1, Math.round(i.bonus.dano * 5 / 3));
+      i.maoV4 = true;
     });
     // História que trava regiões (22/11/2026): quem já existia continua com as regiões que o level dele já abria
     // (`livreAte`: índice da última região livre sem a História). O progresso do capítulo atual recomeça (metas novas).

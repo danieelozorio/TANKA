@@ -1848,3 +1848,11 @@ GoatCounter (sem cookies) no `index.html` e no `jogar/index.html`, antes do `</h
 ## Besta com velocidade normal (Henri, 30/11/2026)
 - `TIPOS_ARMA.besta.vel`: devagar → normal, `fator` continua 1,25 (Henri pediu para não mexer no dano). Arco, Besta e Balestra
   agora têm a mesma velocidade; a Besta fica com golpe 25% mais forte que o Arco. `tanka_dados()` regenerado.
+
+## Aljava, Shuriken e leilão de 2h30 (Daniel, 02/12/2026)
+- `MAO_ESQUERDA.aljava`: `danoPct` 4/7/10/14 (fixo) -> `dano` 3/6/12/18 igual à Garra (cresce com o nível), crítico igual,
+  encanto em `dano`. `shuriken.dano` 1/3/6/10 -> 2/5/10/16 (igual à Adaga).
+- Itens antigos: `normalizar` (marca `maoV4`; novoItem já nasce com ela): aljava com `bonus.danoPct` troca pelo `dano` de
+  `bonusDoNivel(6, nivel, qualidade)`; shuriken com dano salvo x5/3. A Arena (SQL) lê o que está salvo: vale depois que o
+  dono abre o jogo uma vez.
+- `LEILAO.duracaoMin` 240 -> 150; fases: Muito longo > 110 min, Longo > 40, Médio > 15 (tanka_dados regenerado).

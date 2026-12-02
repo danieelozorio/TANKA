@@ -576,10 +576,10 @@ begin
   if public.leilao_estado('pd') ->> 'faixa' <> 'l2' then raise exception 'FALHA leilão: level 21 é l2'; end if;
   update public.personagens set dados = jsonb_set(dados, '{nivel}', '20') where id = 'pd';
   -- Fases
-  update public.leiloes set fim = now() + interval '2 hours', muito_curto_em = now() + interval '2 hours' - interval '3 minutes'
+  update public.leiloes set fim = now() + interval '1 hour', muito_curto_em = now() + interval '1 hour' - interval '3 minutes'
     where id = (e ->> 'id')::bigint;
   perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
-  if public.leilao_estado('pa') -> 'fase' ->> 'id' <> 'longo' then raise exception 'FALHA leilão: 2 h = Longo'; end if;
+  if public.leilao_estado('pa') -> 'fase' ->> 'id' <> 'longo' then raise exception 'FALHA leilão: 1 h = Longo'; end if;
   update public.leiloes set fim = now() + interval '10 minutes', muito_curto_em = now() + interval '7 minutes' where id = (e ->> 'id')::bigint;
   if public.leilao_estado('pa') -> 'fase' ->> 'id' <> 'curto' then raise exception 'FALHA leilão: 10 min = Curto'; end if;
   update public.leiloes set fim = now() + interval '2 minutes', muito_curto_em = now() - interval '1 minute' where id = (e ->> 'id')::bigint;

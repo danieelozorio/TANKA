@@ -405,14 +405,16 @@ Tanka.dados = {
   MAO_ESQUERDA: {
     escudo: { nome: 'Escudo', bonus: { defesaPct: [6, 10, 13, 16], vidaPct: [1.5, 2.5, 3.5, 4.5] },   // vida −50% (Henri, 24/11/2026: era 3/5/7/9)
       fixos: ['defesaPct', 'vidaPct'], encanto: 'defesaPct' },
-    aljava: { nome: 'Aljava', bonus: { danoPct: [4, 7, 10, 14], critico: [1, 2, 3, 5] }, fixos: ['danoPct', 'critico'], encanto: 'danoPct' },
+    // Aljava (Daniel, 02/12/2026): o dano % (fraco) virou dano igual ao da Garra, que cresce com o nível do item.
+    aljava: { nome: 'Aljava', bonus: { dano: [3, 6, 12, 18], critico: [1, 2, 3, 5] }, fixos: ['critico'], encanto: 'dano' },
     orbe: { nome: 'Orbe', bonus: { danoMagico: [4, 7, 10, 14], danoCriticoMagico: [5, 10, 15, 20] }, fixos: ['danoMagico', 'danoCriticoMagico'], encanto: 'danoMagico' },
     manopla: { nome: 'Manopla', bonus: { defesa: [1, 3, 6, 12], danoPct: [4, 7, 10, 14] }, fixos: ['danoPct'], encanto: 'danoPct' },
     // segundas classes (a partir de rara)
     livro: { nome: 'Livro de Magias', bonus: { danoMagico: [4, 7, 10, 14] }, fixos: ['danoMagico'], encanto: 'danoMagico' },
     adaga: { nome: 'Adaga', bonus: { dano: [2, 5, 10, 16], critico: [1, 2, 3, 5] }, fixos: ['critico'], encanto: 'dano' },
     garra: { nome: 'Garra', bonus: { dano: [3, 6, 12, 18] }, encanto: 'dano' },
-    shuriken: { nome: 'Shuriken', bonus: { dano: [1, 3, 6, 10], critico: [2, 4, 6, 10] }, fixos: ['critico'], encanto: 'critico' },
+    // Shuriken mais forte (Daniel, 02/12/2026): dano igual ao da Adaga (era 1/3/6/10), crítico igual.
+    shuriken: { nome: 'Shuriken', bonus: { dano: [2, 5, 10, 16], critico: [2, 4, 6, 10] }, fixos: ['critico'], encanto: 'critico' },
   },
   // Armas e mão esquerda de cada classe base e de cada segunda classe.
   ARMAS_CLASSE: {
@@ -1488,9 +1490,10 @@ Tanka.dados = {
     precoLutas: { rara: 25, epica: 100, lendaria: 350 }, reputacao: { lendaria: 300 } },
 
   LEILAO: {
-    nivelMin: 10, duracaoMin: 240, incrementoPct: 5, muitoCurto: [1, 4],
-    fases: [{ id: 'muitoLongo', nome: 'Muito longo', acimaMin: 180 }, { id: 'longo', nome: 'Longo', acimaMin: 60 },
-      { id: 'medio', nome: 'Médio', acimaMin: 20 }, { id: 'curto', nome: 'Curto', acimaMin: 0 }],
+    // Rodada de 2h30 (Daniel, 02/12/2026; era 4 h): as fases encolheram junto.
+    nivelMin: 10, duracaoMin: 150, incrementoPct: 5, muitoCurto: [1, 4],
+    fases: [{ id: 'muitoLongo', nome: 'Muito longo', acimaMin: 110 }, { id: 'longo', nome: 'Longo', acimaMin: 40 },
+      { id: 'medio', nome: 'Médio', acimaMin: 15 }, { id: 'curto', nome: 'Curto', acimaMin: 0 }],
     nomeMuitoCurto: 'Muito curto',
     // Mercado Negro: limite = item mais alto da faixa do herói (10–20: 22; 21–39: 40); do level 40 (Reino do Pesadelo) em diante, sem limite.
     mercadoSemLimite: 40,

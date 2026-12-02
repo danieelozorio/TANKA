@@ -2264,7 +2264,9 @@ teste('oficinas: chance com o bônus do artesão, item forjado pela semente e ru
 teste('mão esquerda: % fixos pela raridade (não crescem com o nível) e valem tanto quanto a arma de duas mãos', () => {
   for (const n of [15, 45]) {
     const it = R.novoItem('secundaria', null, 'epica', () => 0.5, 'aljava', n);
-    assert.strictEqual(it.bonus.danoPct, 10, 'aljava épica +10% de dano no nível ' + n);
+    const g = R.novoItem('secundaria', null, 'epica', () => 0.5, 'garra', n);
+    assert.strictEqual(it.bonus.danoPct, undefined, 'aljava sem dano % (02/12/2026)');
+    assert.strictEqual(it.bonus.dano, g.bonus.dano, 'aljava com o dano da garra no nível ' + n);
     assert.strictEqual(it.bonus.critico, 3);
     assert.ok(!('precisao' in it.bonus), 'aljava sem precisão');
     const o = R.novoItem('secundaria', null, 'lendaria', () => 0.5, 'orbe', n);
@@ -3178,4 +3180,21 @@ teste('vitrine: 4 ofertas do level e da classe, iguais no mesmo dia, 1 compra ca
   assert.ok(!R.vitrine(p, dia2)[2].comprado);
   assert.notEqual(JSON.stringify(R.vitrine(p, dia2).map((o) => o.item.bonus || o.item.dano)), JSON.stringify(a.map((o) => o.item.bonus || o.item.dano)));
   p.ouro = 0; assert.ok(/Ouro/.test(R.comprarVitrine(p, 0, dia1)));
+});
+
+teste('mão esquerda 02/12/2026: aljava antiga troca dano % pelo dano da garra; shuriken antiga sobe o dano', () => {
+  const p = R.criarPersonagem('Mao', 'masculino', 'humano', 'arqueiro'); R.admin.subirNivel(p, 29);
+  const al = R.novoItem('secundaria', null, 'lendaria', () => 0.5, 'aljava', 30), ga = R.novoItem('secundaria', null, 'lendaria', () => 0.5, 'garra', 30);
+  delete al.maoV4; al.bonus = { danoPct: 14, critico: 5, des: 7 };
+  const sh = R.novoItem('secundaria', null, 'epica', () => 0.5, 'shuriken', 30), dNovo = sh.bonus.dano;
+  delete sh.maoV4; sh.bonus = { dano: 6, critico: 6 };
+  p.inventario.push(al, sh); p.atrV3 = true; al.atrV3 = true; sh.atrV3 = true;
+  R.normalizar(p);
+  assert.strictEqual(al.bonus.danoPct, undefined);
+  assert.strictEqual(al.bonus.dano, ga.bonus.dano);
+  assert.strictEqual(al.bonus.des, 7);
+  assert.strictEqual(sh.bonus.dano, 10);
+  assert.ok(al.maoV4 && sh.maoV4);
+  R.normalizar(p); assert.strictEqual(sh.bonus.dano, 10, 'só converte uma vez');
+  assert.ok(dNovo > 0);
 });
