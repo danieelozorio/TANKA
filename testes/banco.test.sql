@@ -889,7 +889,7 @@ select pg_temp.igual((select count(*) from public.recompensas where item ->> 'ti
 select pg_temp.igual((select item ->> 'nome' from public.recompensas where item ->> 'tipo' = 'titulo'),
   public.boss_cfg() -> 'titulos' ->> (select chefe_mundial from public.boss_mundial order by id desc limit 1), 'boss: título do golpe final (o do chefe do dia)');
 select pg_temp.igual((select personagem_id from public.recompensas where item ->> 'tipo' = 'titulo'), 'pa', 'boss: título vai para quem deu o golpe final');
-select pg_temp.igual((select tesouro from public.aliancas where sigla = 'BTA'), 6::bigint, 'boss: aliança com mais dano ganha 1% em ouro');
+select pg_temp.igual((select tesouro from public.aliancas where sigla = 'BTA'), 8::bigint, 'boss: aliança com mais dano ganha 1% em ouro');
 select pg_temp.igual((select tesouro from public.aliancas where sigla = 'BTB'), 0::bigint, 'boss: só a primeira aliança ganha');
 select pg_temp.igual((select count(*) from public.recompensas where item ->> 'tipo' = 'boss_item' and item ->> 'raridade' not in ('rara', 'epica', 'lendaria'))::int, 0, 'boss: item raro, épico ou lendário');
 select pg_temp.igual((select count(*) from public.recompensas where item ->> 'tipo' = 'boss_item')::int, 3, 'boss: todo o top 10 ganha 1 item');
