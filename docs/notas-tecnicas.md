@@ -1780,6 +1780,8 @@ GoatCounter (sem cookies) no `index.html` e no `jogar/index.html`, antes do `</h
   ativos x 15 mil x (1 + 10% x despertares do dia derrotados desde essa data; os do admin, `dia` null, não contam).
   Linear: 15 / 16,5 / 18 mil... Não desce se o chefe sobreviver. Limite de 3% por ataque (15% por pessoa) igual.
   Testes em banco.test.sql ("boss: 15 mil...", "+10% por despertar derrotado").
+- **02/12/2026:** 28/11–30/11 só 3 a 6 atacaram e tiraram 51%/59%/29% (cada um batia no limite de 15%). `vidaPorJogador`
+  15000 -> 7000 e `danoMaximoPct` 3 -> 5 (até 25% por pessoa: 4 jogadores derrubam).
 ## Métricas e erros (Henri, 27/11/2026)
 - `js/metricas.js` (`Tanka.metricas`, carregado logo depois de contas.js): fila de eventos mandada em lote para a função
   `registrar_metricas(lista)` do schema (a cada 20 s, com 10 na fila ou ao esconder a aba, com `keepalive`). Nunca

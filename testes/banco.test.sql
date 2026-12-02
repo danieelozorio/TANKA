@@ -821,14 +821,14 @@ reset role;
 delete from public.alianca_membros; delete from public.recompensas; delete from public.mensagens;
 update public.personagens set atualizado_em = now();
 update public.contas set admin = false, bot = false;
-select pg_temp.igual(public.boss_vida_inicial(), 60000::bigint, 'boss: 15 mil por jogador ativo (4 contas)');
+select pg_temp.igual(public.boss_vida_inicial(), 28000::bigint, 'boss: 7 mil por jogador ativo (4 contas)');
 insert into public.boss_mundial (dia, inicio, fim, vida_max, vida, estado, derrotado_em) values
   (date '2030-01-01', now(), now(), 1, 0, 'derrotado', now()), (date '2030-01-02', now(), now(), 1, 0, 'derrotado', now()),
   (null, now(), now(), 1, 0, 'derrotado', now());
-select pg_temp.igual(public.boss_vida_inicial(), 72000::bigint, 'boss: +10% por despertar derrotado (o do admin não conta)');
+select pg_temp.igual(public.boss_vida_inicial(), 33600::bigint, 'boss: +10% por despertar derrotado (o do admin não conta)');
 delete from public.boss_mundial where dia >= date '2030-01-01' or (dia is null and vida_max = 1);
 update public.contas set bot = true where usuario = 'caio';
-select pg_temp.igual(public.boss_vida_inicial(), 45000::bigint, 'boss: bots não contam');
+select pg_temp.igual(public.boss_vida_inicial(), 21000::bigint, 'boss: bots não contam');
 update public.contas set bot = false where usuario = 'caio';
 insert into public.aliancas (nome, sigla, tesouro) values ('Boss Teste A', 'BTA', 0), ('Boss Teste B', 'BTB', 0);
 insert into public.alianca_membros (personagem_id, alianca_id) values
@@ -882,7 +882,7 @@ select pg_temp.igual((public.boss_atacar_servidor('pa', 999999, 'rei_goblin') ->
 reset role;
 select pg_temp.igual((select estado from public.boss_mundial order by id desc limit 1), 'derrotado', 'boss: derrotado');
 select pg_temp.igual((select golpe_final from public.boss_mundial order by id desc limit 1), 'pa', 'boss: golpe final de quem zerou');
-select pg_temp.igual((select dano from public.boss_mundial_dano where personagem_id = 'pa'), 600::bigint, 'boss: dano por ataque limitado a 3% da vida (22/11/2026)');
+select pg_temp.igual((select dano from public.boss_mundial_dano where personagem_id = 'pa'), 800::bigint, 'boss: dano por ataque limitado a 5% da vida (02/12/2026)');
 select pg_temp.igual((select count(*) from public.recompensas where item ->> 'tipo' = 'boss_premio' and (item ->> 'fator')::int = 100)::int, 3, 'boss: prêmio cheio para os 3 atacantes');
 select pg_temp.igual((select (item ->> 'ataques')::int from public.recompensas where personagem_id = 'pa' and item ->> 'tipo' = 'boss_premio'), 2, 'boss: prêmio conta os ataques');
 select pg_temp.igual((select count(*) from public.recompensas where item ->> 'tipo' = 'pergaminho' and origem = 'boss')::int, 3, 'boss: top 10 ganha 1 pergaminho');
