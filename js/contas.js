@@ -538,6 +538,10 @@ Tanka.contas = (function () {
       ranking: function (meu) { return chamar('evento_ranking', { meu: meu }); },
       admin: function (meu, acao, dias) { return chamar('evento_admin', { meu: meu, acao: acao, dias: dias == null ? null : dias }); },
     },
+    // Festival do Solstício (Daniel, 07/12/2026): ranking dos Cristais de Gelo (a loja vai pela função `acao`).
+    festival: {
+      ranking: function (meu, fest) { return chamar('festival_ranking', { meu: meu, fest: fest }); },
+    },
     boss: boss,
     mercado: mercado,
     trade: trade,

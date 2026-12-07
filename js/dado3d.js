@@ -17,6 +17,8 @@ Tanka.dado3d = (function () {
     // Dragão Cinzento: pedra com escamas, rachaduras com brasa, moldura de metal nas arestas e fumaça.
     // Sete Selos (prêmio da História): pedra vulcânica com veios de brasa e números de fogo.
     selos: { meio: '#2a1410', borda: '#0a0302', veio: 'rgba(255,120,40,.16)', numero: ['#ffe9b8', '#ff9a3a', '#a8360c'], brilhoNumero: 0.8, metal: 0.25 },
+    // Gelo Eterno (Festival do Solstício, 07/12/2026): gelo claro, bordas de azul profundo, números brancos com brilho.
+    gelo: { meio: '#9fd8ff', borda: '#0d3a5c', veio: 'rgba(255,255,255,.22)', numero: ['#ffffff', '#dff4ff', '#5aa8d8'], brilhoNumero: 0.6, metal: 0.2 },
     dragao: { meio: '#62656b', borda: '#2a2c30', numero: ['#faf7f0', '#d2cdc1', '#77736a'], brilhoNumero: 1, metal: 0.35, estilo: 'dragao', fumaca: true },
   };
 

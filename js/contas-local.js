@@ -246,6 +246,7 @@ Tanka.contas = (function () {
     },
     grupo: grupo,
     // Torre do Eclipse: precisa do servidor (grupo de 4 jogadores de verdade).
+    festival: { ranking: function () { return Promise.resolve({ top: [], eu: null }); } },
     evento: {   // prévia: um evento de mentira para ver a tela
       atual: function () { return Promise.resolve({ id: 'local', tipo: 'altar', nome: Tanka.dados.EVENTO_ALTAR.nome, fim: null }); },
       ranking: function () { return Promise.resolve({ evento: null, top: [], eu: null }); }, admin: soServidor,

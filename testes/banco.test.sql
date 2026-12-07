@@ -1640,6 +1640,22 @@ select pg_temp.falha($$select public.evento_registrar('t1', '{"id":"t1:x:1","eve
 select pg_temp.comoG('2');
 select pg_temp.igual(public.evento_ranking('g2') -> 'top' -> 0 ->> 'nome', 'Gru4', 'evento: ranking em ordem');
 select pg_temp.igual((public.evento_ranking('g2') -> 'eu' ->> 'pos')::int, 3, 'evento: minha posição');
+-- Festival do Solstício (07/12/2026): o jogador não grava cristais; o ranking lê dados.festival.total.
+reset role;
+update public.personagens set dados = dados || '{"festival":{"id":"fx","cristais":5,"total":50,"compras":{}}}' where id = 'g2';
+update public.personagens set dados = dados || '{"festival":{"id":"fx","cristais":1,"total":80,"compras":{}}}' where id = 'g3';
+update public.personagens set dados = dados || '{"festival":{"id":"velho","cristais":1,"total":999,"compras":{}}}' where id = 'g4';
+set role authenticated;
+select pg_temp.comoG('2');
+update public.personagens set dados = dados || '{"festival":{"id":"fx","cristais":9999,"total":9999,"compras":{}}}' where id = 'g2';
+reset role;
+select pg_temp.igual((select (dados -> 'festival' ->> 'cristais')::int from public.personagens where id = 'g2'), 5, 'festival: o jogador não forja cristais');
+set role authenticated;
+select pg_temp.comoG('2');
+select pg_temp.igual(public.festival_ranking('g2', 'fx') -> 'top' -> 0 ->> 'nome', 'Gru3', 'festival: ranking em ordem');
+select pg_temp.igual(jsonb_array_length(public.festival_ranking('g2', 'fx') -> 'top'), 2, 'festival: outro festival não conta');
+select pg_temp.igual((public.festival_ranking('g2', 'fx') -> 'eu' ->> 'pos')::int, 2, 'festival: minha posição');
+select pg_temp.falha($$select public.festival_ranking('g3', 'fx')$$, '');
 select pg_temp.comoG('1');
 select pg_temp.igual((public.evento_admin('g1', 'premiar') ->> 'premiados')::int, 3, 'evento: admin dá os prêmios (admin fora)');
 reset role;

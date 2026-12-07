@@ -261,6 +261,11 @@ Tanka.servidorAcoes = (function () {
       var r = R.comprarVitrine(p, Number(a) || 0, ctx.agora || Date.now());
       return typeof r === 'string' ? r : true;
     },
+    // Festival do Solstício: id do item da Loja do Festival (o Baú sorteia aqui, no servidor)
+    festivalComprar: function (p, a, ctx) {
+      var r = R.festivalComprar(p, texto(a), ctx.agora || Date.now());
+      return typeof r === 'string' ? r : true;
+    },
     comprarPocao: function (p) { return ok(R.comprarPocao(p), 'Não foi possível comprar.'); },
     comprarPoteEstamina: function (p, a, ctx) { return ok(R.comprarPoteEstamina(p, ctx.agora || Date.now()), 'Não foi possível comprar.'); },
     trocarPergaminho: function (p, a) {

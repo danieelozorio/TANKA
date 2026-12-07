@@ -722,6 +722,7 @@
     bau: svg('<rect x="3" y="9" width="18" height="11" rx="1"/><path d="M3 13h18M5 9V7a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v2"/><rect x="10.5" y="11.5" width="3" height="3" rx=".5"/>'),
     encantar: svg('<path d="M12 3v4m0 10v4M3 12h4m10 0h4M6 6l2.5 2.5m7 7L18 18M18 6l-2.5 2.5m-7 7L6 18"/>'),
     torre: svg('<path d="M7 21V9l-2-2V3h3v2h2V3h4v2h2V3h3v4l-2 2v12Z"/><path d="M10 21v-4a2 2 0 0 1 4 0v4M11 11h2"/>'),
+    festival: svg('<path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M12 2l-2 2m2-2 2 2M12 22l-2-2m2 2 2-2"/>'),   // floco de neve (Festival)
     eventos: svg('<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/><circle cx="7" cy="7" r="1"/><circle cx="15.5" cy="15.5" r="1"/><circle cx="18.5" cy="18.5" r="1"/><path d="M14 4h3l3 3v3M10 20H7l-3-3v-3"/>'),
     habilidades: svg('<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/>'),
     ascensao: svg('<circle cx="12" cy="12" r="3"/><circle cx="12" cy="3.5" r="1.6"/><circle cx="19.4" cy="16.2" r="1.6"/><circle cx="4.6" cy="16.2" r="1.6"/><path d="M12 9V5.1m2.6 8.4 3.4 2m-8.6-2-3.4 2"/>'),
@@ -1258,14 +1259,14 @@
   // As abas em 5 grupos (no celular viram a barra de baixo).
   var GRUPOS = [
     { id: 'heroi', nome: 'Herói', abas: ['personagem', 'encantar', 'oficina', 'habilidades', 'ascensao'] },   // Baú da conta: aba da Mochila (Henri, 19/11/2026)
-    { id: 'aventura', nome: 'Aventura', abas: ['cacar', 'eventos', 'masmorra', 'torre', 'mineracao', 'mundial', 'historia'] },   // Eventos: só com evento aberto
+    { id: 'aventura', nome: 'Aventura', abas: ['cacar', 'eventos', 'festival', 'masmorra', 'torre', 'mineracao', 'mundial', 'historia'] },   // Eventos: só com evento aberto
     { id: 'arena', nome: 'Arena', abas: ['arena'] },
     { id: 'mercado', nome: 'Mercado', abas: ['mercado', 'mercadoNegro', 'oficinas'] },   // Mercado Negro: comércio entre jogadores (Henri, 13/11/2026)
     { id: 'social', nome: 'Social', abas: ['alianca', 'ranking', 'social', 'trade'] },   // Trade: Henri, 25/11/2026   // Daniel: Clã primeiro, depois Ranking e Amigos
     { id: 'leilao', nome: 'Leilão', abas: ['leilao'] },   // Henri, 19/11/2026: Social à esquerda do Leilão e a Loja à direita
     { id: 'loja', nome: 'Loja', abas: ['loja'] },   // Loja de Éter (VIP, boosts, Starter Pack, skins)
   ];
-  var NOME_ABA = { loja: 'Loja de Éter', bau: 'Baú', oficinas: 'Oficinas', mercado: 'Mercado', mercadoNegro: 'Mercado Negro', leilao: 'Leilão', personagem: 'Personagem', encantar: 'Encantar', oficina: 'Oficina', habilidades: 'Habilidades', ascensao: 'Pacto', cacar: 'Caçar', masmorra: 'Masmorra', torre: 'Torre', eventos: 'Evento', mineracao: 'Mineração', mundial: 'Chefe Mundial', historia: 'História', social: 'Amigos', ranking: 'Ranking', alianca: 'Clã', trade: 'Trade' };
+  var NOME_ABA = { loja: 'Loja de Éter', bau: 'Baú', oficinas: 'Oficinas', mercado: 'Mercado', mercadoNegro: 'Mercado Negro', leilao: 'Leilão', personagem: 'Personagem', encantar: 'Encantar', oficina: 'Oficina', habilidades: 'Habilidades', ascensao: 'Pacto', cacar: 'Caçar', masmorra: 'Masmorra', torre: 'Torre', eventos: 'Evento', festival: 'Festival', mineracao: 'Mineração', mundial: 'Chefe Mundial', historia: 'História', social: 'Amigos', ranking: 'Ranking', alianca: 'Clã', trade: 'Trade' };
   // Casca do celular (Daniel, nov/2026): ligada no começo da página (data-celular). Telas e barras próprias, sobre o
   // tema Zealot; as regras e o servidor são os mesmos. Estilo em css/celular.css.
   var CELULAR = document.documentElement.hasAttribute('data-celular');
@@ -1286,6 +1287,7 @@
     var n = estado.personagem ? estado.personagem.nivel : 0;
     if (a === 'ascensao') return n >= D.ASCENSAO.nivelInicio;
     if (a === 'torre') return ehAdmin() || (n >= D.TORRE.nivelMin && D.TORRE.ligada);
+    if (a === 'festival') return ehAdmin() || R.festivalLojaAberta(C.agora());   // Festival do Solstício: só nas datas (e até fechar a loja)
     if (a === 'eventos') return ehAdmin() || !!(estado.eventoAtual || (estado.personagem && estado.personagem.altar && estado.personagem.altar.partida));   // evento aberto (ou partida por terminar)   // Torre do Eclipse: level 40+ (o admin vê sempre, para testar)
     return true;
   }
@@ -2190,9 +2192,10 @@
         var botao = uso ? '<span class="online pequeno">✔ Em uso</span>'
           : tem ? '<button class="btn secundario" data-acao="skin-usar" data-valor="' + k.id + '">Usar</button>'
           : k.historia ? '<span class="suave pequeno">Prêmio da História</span>'
+          : k.festival ? '<span class="suave pequeno">Loja do Festival</span>'
           : k.eter ? botaoCompra('skin:' + k.id, k.eter, 'Comprar') : '';
         return '<div class="skin-carta' + (uso ? ' em-uso' : '') + '">' + d20Bonito(20, k.id) + '<strong>' + k.nome + '</strong>'
-          + '<span class="suave pequeno">' + (k.historia ? 'A Crônica de Eldrin' : k.eter ? k.eter + ' Éter' : 'Grátis') + '</span>' + botao + '</div>';
+          + '<span class="suave pequeno">' + (k.historia ? 'A Crônica de Eldrin' : k.festival ? 'Festival do Solstício' : k.eter ? k.eter + ' Éter' : 'Grátis') + '</span>' + botao + '</div>';
       }).join('') + '</div></div>';
     var hist = (l.historico || []).map(function (h) {
       return '<li><span class="' + (h.valor > 0 ? 'online' : '') + '">' + (h.valor > 0 ? '+' : '−') + Math.abs(h.valor) + ' Éter</span> · ' + esc(h.motivo)
@@ -3299,9 +3302,10 @@
           var botao = uso ? '<span class="online pequeno">✔ Em uso</span>'
             : tem ? '<button class="btn secundario" data-acao="skin-usar" data-valor="' + k.id + '">Usar</button>'
             : k.historia ? '<span class="suave pequeno">Prêmio da História</span>'
+            : k.festival ? '<span class="suave pequeno">Loja do Festival</span>'
             : '<button class="btn" data-acao="skin-comprar" data-valor="' + k.id + '"' + (p.ouro < k.preco ? ' disabled' : '') + '>Comprar · ' + k.preco.toLocaleString('pt-BR') + ' de ouro</button>';
           return '<div class="skin-carta' + (uso ? ' em-uso' : '') + '">' + d20Bonito(20, k.id) + '<strong>' + k.nome + '</strong>'
-            + '<span class="suave pequeno">' + (k.historia ? 'A Crônica de Eldrin' : k.preco ? k.preco.toLocaleString('pt-BR') + ' de ouro' : 'Grátis') + '</span>' + botao + '</div>';
+            + '<span class="suave pequeno">' + (k.historia ? 'A Crônica de Eldrin' : k.festival ? 'Festival do Solstício' : k.preco ? k.preco.toLocaleString('pt-BR') + ' de ouro' : 'Grátis') + '</span>' + botao + '</div>';
         }).join('') + '</div>',
     };
   }
@@ -5278,7 +5282,7 @@
       // Zealot no PC (Daniel, 20/11/2026): as abas ficam sempre à vista no topo; as sub-abas vão para a linha dos recursos.
       if (zealot && !CELULAR) { abasTopo = navegacao.replace('class="abas-jogo"', 'class="abas-jogo abas-topo"'); estado.subTopo = !!subAbas; }
       painel = (zealot ? '' : cascataHtml() + navegacao + subAbas)
-        + (({ personagem: abaPersonagem, bau: abaBau, loja: abaLoja, habilidades: abaHabilidades, ascensao: abaAscensao, oficina: abaOficina, cacar: abaCacar, mercado: abaMercado, mercadoNegro: abaMercadoNegro, oficinas: abaOficinas, leilao: abaLeilao, encantar: abaEncantar, ranking: abaRanking, social: abaSocial, trade: abaTrade, masmorra: abaMasmorra, torre: abaTorre, eventos: abaEventos, mineracao: abaMineracao, mundial: abaMundial, historia: abaHistoria, arena: abaArena, admin: abaAdmin, alianca: abaAlianca })[estado.aba] || abaCacar)();
+        + (({ personagem: abaPersonagem, bau: abaBau, loja: abaLoja, habilidades: abaHabilidades, ascensao: abaAscensao, oficina: abaOficina, cacar: abaCacar, mercado: abaMercado, mercadoNegro: abaMercadoNegro, oficinas: abaOficinas, leilao: abaLeilao, encantar: abaEncantar, ranking: abaRanking, social: abaSocial, trade: abaTrade, masmorra: abaMasmorra, torre: abaTorre, eventos: abaEventos, festival: abaFestival, mineracao: abaMineracao, mundial: abaMundial, historia: abaHistoria, arena: abaArena, admin: abaAdmin, alianca: abaAlianca })[estado.aba] || abaCacar)();
     }
     var livre = !(estado.batalha || estado.luta || estado.lutaArena || (estado.cacada && estado.cacada.ativa));
     // Arcane e Clássica (Henri, nov/2026): caçando no servidor, "Trocar personagem" continua ao lado de Sair, como no menu do Zealot
@@ -5517,7 +5521,8 @@
     if (res.niveis) M.evento('nivel', ondeLuta);
     if (estado.cacada) {
       if (res.resultado === 'vitoria') linha('destaque', 'Vitória! +' + expPct(estado.personagem, res.exp) + ' de exp e +' + res.ouro + ' de ouro' + (res.vitalidade ? ' (Vitalidade x2)' : '') + '.' + (res.estamina ? ' −' + res.estamina + ' de estamina.' : '')
-        + (res.material ? ' ⛏ +' + res.material.qtd + ' ' + esc(D.CRAFT.materiais[res.material.id].nome) + '.' : ''));
+        + (res.material ? ' ⛏ +' + res.material.qtd + ' ' + esc(D.CRAFT.materiais[res.material.id].nome) + '.' : '')
+        + (res.cristaisGelo ? ' ❄ +' + res.cristaisGelo + ' Cristal(is) de Gelo.' : ''));
       if (res.material && estado.cacada) estado.cacada.materiais = (estado.cacada.materiais || 0) + res.material.qtd;
       if (res.resultado === 'vitoria') { /* já escreveu acima */ } else if (res.resultado === 'derrota') linha('dano-recebido', esc(estado.personagem.nome) + ' caiu em batalha.' + (res.expPerdida ? ' −' + expPct(estado.personagem, res.expPerdida) + ' de exp.' : '') + (res.estamina ? ' −' + res.estamina + ' de estamina.' : ''));
       else linha('errou', esc(estado.personagem.nome) + ' fugiu.');
@@ -5537,6 +5542,7 @@
       if (res.mochilaCheia) linha('dano-recebido', 'Mochila cheia! Um item se perdeu.');
       if (res.pergaminho) linha('destaque', 'Drop: ' + (res.qtdPergaminhos > 1 ? res.qtdPergaminhos + ' Pergaminhos' : 'Pergaminho') + ' para item ' + ITEM_RARIDADE[res.pergaminho] + '!');
       if (res.material) linha('destaque', '⛏ Material: ' + res.material.qtd + ' ' + esc(D.CRAFT.materiais[res.material.id].nome) + ' (Oficina).');
+      if (res.cristaisGelo) linha('destaque', '❄ +' + res.cristaisGelo + ' Cristal(is) de Gelo (Festival do Solstício).');
     } else if (res.resultado === 'derrota') {
       linha('dano-recebido', esc(estado.personagem.nome) + ' caiu em batalha' + (res.expPerdida ? ' e perdeu ' + expPct(estado.personagem, res.expPerdida) + ' de exp' : '') + '.');
     } else {
@@ -6814,6 +6820,21 @@
         }).then(function () {
           var ps = estado.personagem, novo = ps && ps.inventario.filter(function (i) { return idsAntesV.indexOf(i.id) < 0; })[0];
           if (novo) avisar('Você comprou ' + R.nomeItem(novo) + ' (nível ' + (novo.nivel || 1) + ', ' + D.raridades[novo.raridade].nome + ')! Está na mochila.', 'item');
+          telaJogo();
+        });
+        break;
+      }
+      case 'festival-comprar': {   // Loja do Festival do Solstício (Daniel, 07/12/2026)
+        var fid = el.dataset.valor, fLocal = null, idsAntesF = p.inventario.map(function (i) { return i.id; });
+        var fCompra = D.FESTIVAL.loja.filter(function (o) { return o.id === fid; })[0];
+        el.disabled = true;
+        acaoServidor('festivalComprar', fid, function () {
+          fLocal = R.festivalComprar(p, fid, C.agora());
+          if (typeof fLocal === 'string') { avisar(fLocal); fLocal = null; }
+        }).then(function (r) {
+          var ps = estado.personagem, novo = ps && ps.inventario.filter(function (i) { return idsAntesF.indexOf(i.id) < 0; })[0];
+          if (novo) avisar('Do Baú do Solstício saiu: ' + R.nomeItem(novo) + ' (nível ' + (novo.nivel || 1) + ', ' + D.raridades[novo.raridade].nome + ')! Está na mochila.', 'item');
+          else if ((r || fLocal) && fCompra) avisar('Você trocou seus cristais por: ' + fCompra.nome + '!', 'item');
           telaJogo();
         });
         break;
@@ -9372,6 +9393,53 @@
       + '<p class="pequeno">Hoje: <strong>' + pc.nome + '</strong>. Quando ' + cm.curto + ' cai, <strong>cada</strong> um que atacou tem ' + J.drop.chanceMin + '% de chance de ganhar a joia; '
       + 'quanto mais dano, maior a chance (o maior dano chega a ' + J.drop.chanceMax + '%). A joia vem com level e qualidade sorteados: as altas são muito raras.</p>'
       + '<p class="suave pequeno">✨ Só a joia <span class="raridade-lendaria">lendária</span> de level ' + J.efeito.nivelMin + '+ pode vir com o poder especial (' + ef.nome + '): ' + ef.texto + '</p></div>';
+  }
+  // Festival do Solstício (Daniel, 07/12/2026): Cristais de Gelo das caçadas → Loja do Festival + ranking.
+  function carregarRankingFestival() {
+    var p = estado.personagem;
+    if (!p || estado.festivalRankingCarregando) return;
+    estado.festivalRankingCarregando = true;
+    C.festival.ranking(p.id, D.FESTIVAL.id).then(function (r) {
+      estado.festivalRankingCarregando = false; estado.festivalRanking = r || { top: [] }; estado.festivalRankingEm = Date.now();
+      if (estado.aba === 'festival') telaJogo();
+    }, function () { estado.festivalRankingCarregando = false; estado.festivalRanking = { top: [] }; estado.festivalRankingEm = Date.now(); });
+  }
+  function dataBr(iso) { var d = iso.split('-'); return d[2] + '/' + d[1]; }
+  function abaFestival() {
+    var p = estado.personagem, F = D.FESTIVAL, agora = C.agora(), fd = R.festivalDados(p);
+    if (!estado.festivalRankingEm || Date.now() - estado.festivalRankingEm > 60000) carregarRankingFestival();
+    var ativo = R.festivalAtivo(agora), aberta = R.festivalLojaAberta(agora);
+    var h = '<div class="festival"><h2>❄ ' + esc(F.nome) + '</h2>'
+      + '<p class="suave"><em>Na noite mais longa do ano, o gelo de Eldrin guarda pedaços de magia antiga. Quem caçar no frio junta Cristais de Gelo e troca por tesouros.</em></p>'
+      + '<p>' + (ativo ? 'O festival vai de <strong>' + dataBr(F.inicio) + '</strong> até <strong>' + dataBr(F.fim) + '</strong>. A loja fica aberta até <strong>' + dataBr(F.lojaAte) + '</strong>.'
+        : aberta ? 'O festival acabou: os cristais não caem mais, mas a loja fica aberta até <strong>' + dataBr(F.lojaAte) + '</strong>. Gaste os seus!'
+        : 'O festival começa em <strong>' + dataBr(F.inicio) + '</strong> (você vê esta aba porque é admin).') + '</p>'
+      + '<ul class="pequeno"><li>A partir do level ' + F.nivelMin + ', cada monstro vencido tem ' + F.drop.chance + '% de chance de dar ' + F.drop.qtd[0] + ' a ' + F.drop.qtd[1] + ' cristais.</li>'
+      + '<li>Chefes dão sempre ' + F.drop.chefe[0] + ' a ' + F.drop.chefe[1] + ' cristais.</li>'
+      + '<li>O ranking conta todos os cristais que você juntou (gastar não tira do ranking).</li></ul>'
+      + '<p class="destaque">❄ Seus cristais: <strong>' + fd.cristais + '</strong> · juntados no festival: <strong>' + fd.total + '</strong></p>'
+      + '<h3>Loja do Festival</h3><div class="festival-loja">';
+    F.loja.forEach(function (o) {
+      var compras = fd.compras[o.id] || 0, esgotado = o.limite && compras >= o.limite;
+      var tem = (o.skin && (p.skinsDado || []).indexOf(o.skin) >= 0) || (o.titulo && (p.titulos || []).indexOf(o.titulo) >= 0);
+      var pode = aberta && !esgotado && !tem && fd.cristais >= o.preco;
+      h += '<div class="festival-oferta"><div><strong>' + esc(o.nome) + '</strong>' + (o.txt ? '<div class="pequeno suave">' + esc(o.txt) + '</div>' : '')
+        + (o.limite ? '<div class="pequeno suave">Limite: ' + compras + '/' + o.limite + '</div>' : '') + '</div>'
+        + '<button class="btn" data-acao="festival-comprar" data-valor="' + o.id + '"' + (pode ? '' : ' disabled') + '>'
+        + (tem || esgotado ? 'Já tem' : '❄ ' + o.preco) + '</button></div>';
+    });
+    h += '</div>';
+    var r = estado.festivalRanking;
+    h += '<h3>Ranking do Festival</h3>';
+    if (!r) h += '<p class="suave">Carregando…</p>';
+    else {
+      var linhas = (r.top || []).map(function (t) {
+        return '<tr' + (t.nome === p.nome ? ' class="eu"' : '') + '><td>' + t.pos + 'º</td><td>' + esc(t.nome) + '</td><td>' + t.nivel + '</td><td>' + Number(t.total).toLocaleString('pt-BR') + '</td></tr>';
+      }).join('');
+      h += linhas ? '<table class="boss-rank"><tr><th></th><th>Herói</th><th>Lv</th><th>Cristais</th></tr>' + linhas + '</table>' : '<p class="suave">Ninguém juntou cristais ainda.</p>';
+      if (r.eu && r.eu.pos) h += '<p>Você está em <strong>' + r.eu.pos + 'º</strong> lugar.</p>';
+    }
+    return h + '</div>';
   }
   function abaMundial() {
     if (!estado.boss) carregarBoss();

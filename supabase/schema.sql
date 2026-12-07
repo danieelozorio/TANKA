@@ -227,6 +227,9 @@ begin
     -- Evento (Daniel, 18/11/2026): a partida (altar) e a fila de pontos (eventoSaida) também só o servidor escreve.
     new.dados := (new.dados - 'altar' - 'eventoSaida') || case when tg_op = 'UPDATE'
       then jsonb_strip_nulls(jsonb_build_object('altar', old.dados -> 'altar', 'eventoSaida', old.dados -> 'eventoSaida')) else '{}'::jsonb end;
+    -- Festival do Solstício (Daniel, 07/12/2026): os Cristais de Gelo (caçada e loja, no servidor) também só o servidor escreve.
+    new.dados := (new.dados - 'festival') || case when tg_op = 'UPDATE' and old.dados ? 'festival'
+      then jsonb_build_object('festival', old.dados -> 'festival') else '{}'::jsonb end;
   end if;
   -- trava contra ficha forjada: só nas gravações diretas pela API, e não para administradores
   if tg_op = 'UPDATE' then
@@ -5225,6 +5228,28 @@ begin
 end $$;
 revoke execute on function public.evento_ranking(text) from public, anon;
 grant execute on function public.evento_ranking(text) to authenticated;
+
+-- Festival do Solstício (Daniel, 07/12/2026): ranking dos Cristais de Gelo juntados (dados.festival.total, do evento `fest`).
+create or replace function public.festival_ranking(meu text, fest text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare meus bigint;
+begin
+  perform public.conferir_dono(meu);
+  select coalesce((dados -> 'festival' ->> 'total')::bigint, 0) into meus from public.personagens
+    where id = meu and dados -> 'festival' ->> 'id' = fest;
+  return jsonb_build_object(
+    'top', coalesce((select jsonb_agg(r order by r.pos) from (
+        select row_number() over (order by (p.dados -> 'festival' ->> 'total')::bigint desc, p.atualizado_em) as pos, p.nome,
+          coalesce((p.dados ->> 'nivel')::int, 1) as nivel, (p.dados -> 'festival' ->> 'total')::bigint as total
+        from public.personagens p join public.contas c on c.id = p.conta_id
+        where p.dados -> 'festival' ->> 'id' = fest and coalesce((p.dados -> 'festival' ->> 'total')::bigint, 0) > 0 and not c.bot and not c.admin
+        order by (p.dados -> 'festival' ->> 'total')::bigint desc, p.atualizado_em limit 20) r), '[]'::jsonb),
+    'eu', jsonb_build_object('total', coalesce(meus, 0), 'pos', case when coalesce(meus, 0) > 0 then (select count(*) + 1
+        from public.personagens p join public.contas c on c.id = p.conta_id
+        where p.dados -> 'festival' ->> 'id' = fest and (p.dados -> 'festival' ->> 'total')::bigint > meus and not c.bot and not c.admin) end));
+end $$;
+revoke execute on function public.festival_ranking(text, text) from public, anon;
+grant execute on function public.festival_ranking(text, text) to authenticated;
 
 -- Admin: 'ligar' (abre um evento novo, ou muda o fim do aberto; dias = quantos dias até acabar, null = sem data),
 -- 'desligar' (fecha; o ranking fica), 'religar' (abre de novo o último sem prêmio), 'premiar' (dá os prêmios e encerra).

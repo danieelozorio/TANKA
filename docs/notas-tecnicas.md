@@ -1858,3 +1858,14 @@ GoatCounter (sem cookies) no `index.html` e no `jogar/index.html`, antes do `</h
   `bonusDoNivel(6, nivel, qualidade)`; shuriken com dano salvo x5/3. A Arena (SQL) lê o que está salvo: vale depois que o
   dono abre o jogo uma vez.
 - `LEILAO.duracaoMin` 240 -> 150; fases: Muito longo > 110 min, Longo > 40, Médio > 15 (tanka_dados regenerado).
+
+## Festival do Solstício (Daniel, 07/12/2026)
+- Números em `D.FESTIVAL` (dados.js): id `solsticio-2026`, de 08/12/2026 a 03/01/2027 (cristais caem), loja até 10/01/2027.
+  Level 5+: 35% de chance de 1-2 cristais por monstro; chefe 4-6 sempre. Para o próximo festival: trocar `id` e datas
+  (a ficha zera sozinha quando o id muda).
+- Regras: `festivalAtivo`, `festivalLojaAberta`, `festivalDados` (p.festival = {id, cristais, total, compras}),
+  `rolarCristaisFestival` (no `concluirBatalha`, `res.cristaisGelo`), `festivalComprar` (ação `festivalComprar` no servidor-acoes).
+- Loja: pergaminhos (rara x3, épica, lendária até 3), Baú (arma/armadura do level, 12% lendária), título "Guardião do Inverno",
+  skin de dado `gelo` (`festival: true` em SKINS_DADO: não vende na Loja de Éter nem no Mercado).
+- schema.sql: gatilho da ficha protege `festival` (só o servidor escreve); `festival_ranking(meu, fest)` = top 20 por
+  `total` (gastar não tira do ranking), sem bots nem admins. App: aba `festival` em Aventura (só nas datas; admin sempre).

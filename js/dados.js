@@ -1483,6 +1483,22 @@ Tanka.dados = {
   // sorteado entre 1 e 4 minutos antes do fim. Tudo é sorteado e cobrado no servidor (supabase/schema.sql, leilao_*);
   // o item de cada lote é gerado no jogo a partir da `semente` (R.itemDoLote), igual para todo mundo.
   // Ouro por hora de caçada medido em simulação: 10–19 ~10–25 mil; 20–29 ~100–240 mil; 30+ ~200 mil–1,3 milhão.
+  // Festival do Solstício (Daniel, 07/12/2026): evento de inverno. Datas no dia do jogo (Brasília): `inicio` a `fim`
+  // (o último dia que cai Cristal); a Loja do Festival fica aberta até `lojaAte`. Cristais de Gelo caem nas caçadas
+  // (vitória, área do level: `chance`% de `qtd`; chefe sempre `chefe`), só do `nivelMin` em diante. `total` = ranking.
+  // Loja: `limite` = quantas vezes cada herói compra. Baú: arma ou armadura da classe, do level (`bau` em %).
+  FESTIVAL: { id: 'solsticio-2026', nome: 'Festival do Solstício', inicio: '2026-12-08', fim: '2027-01-03', lojaAte: '2027-01-10',
+    nivelMin: 5, drop: { chance: 35, qtd: [1, 2], chefe: [4, 6] },
+    loja: [
+      { id: 'perg-rara', nome: '3 Pergaminhos Raros', preco: 30, pergaminho: { raridade: 'rara', qtd: 3 } },
+      { id: 'perg-epica', nome: 'Pergaminho Épico', preco: 60, pergaminho: { raridade: 'epica', qtd: 1 } },
+      { id: 'bau', nome: 'Baú do Solstício', preco: 150, bau: true, txt: 'Arma ou armadura do seu level: épica (ou lendária, 12%).' },
+      { id: 'perg-lendaria', nome: 'Pergaminho Lendário', preco: 300, pergaminho: { raridade: 'lendaria', qtd: 1 }, limite: 3 },
+      { id: 'titulo', nome: 'Título "Guardião do Inverno"', preco: 250, titulo: 'Guardião do Inverno', limite: 1 },
+      { id: 'skin', nome: 'Skin de dado "Gelo Eterno"', preco: 400, skin: 'gelo', limite: 1 },
+    ],
+    bau: { lendaria: 12, epica: 88 } },
+
   // Vitrine do Mestre (Daniel, 28/11/2026): 4 ofertas por dia para cada herói, do level dele, da classe dele (renova às
   // 00:00 de Brasília). Cada uma compra 1 vez por dia. Preço = `precoLutas` x ouro de 1 luta contra o monstro mais forte da
   // área do herói (acompanha o level); lendária também custa reputação. `lendariaPct`: chance de cada épica vir lendária.
@@ -1519,6 +1535,8 @@ Tanka.dados = {
     { id: 'dragao', nome: 'Dragão Cinzento', preco: 5000, eter: 20 },
     // Prêmio do último capítulo da História (não se compra).
     { id: 'selos', nome: 'Sete Selos', preco: 0, historia: true },
+    // Prêmio da Loja do Festival do Solstício (dez/2026; não se compra com ouro nem Éter).
+    { id: 'gelo', nome: 'Gelo Eterno', preco: 0, festival: true },
   ],
 
   // Preenchido abaixo a partir das áreas.
