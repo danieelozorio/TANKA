@@ -262,6 +262,12 @@ Tanka.servidorAcoes = (function () {
       return typeof r === 'string' ? r : true;
     },
     // Festival do Solstício: id do item da Loja do Festival (o Baú sorteia aqui, no servidor)
+    altarLoja: function (p, a, ctx) {
+      var ev = ctx.evento;
+      if (!ev || ev.tipo !== 'altar') return 'A Loja do Altar só abre com o evento aberto.';
+      var r = R.altarLojaComprar(p, texto(a), ev.id, ctx.rng);
+      return typeof r === 'string' ? r : true;
+    },
     festivalComprar: function (p, a, ctx) {
       var r = R.festivalComprar(p, texto(a), ctx.agora || Date.now());
       return typeof r === 'string' ? r : true;
@@ -367,10 +373,12 @@ Tanka.servidorAcoes = (function () {
       var al = p.altar, pt = al && al.partida;
       if (!pt) return 'Sem partida aberta.';
       al.total = (al.total || 0) + pt.pontos;
+      var ess = R.essenciasDaPartida(pt.pontos), es = R.essenciasAltar(p);   // Loja do Altar (07/12/2026)
+      es.qtd += ess; es.total += ess;
       var reg = { id: p.id + ':' + al.ev + ':' + al.n, evento: al.ev, pontos: pt.pontos };
       p.eventoSaida = (Array.isArray(p.eventoSaida) ? p.eventoSaida : []).concat(reg).slice(-20);
       al.partida = null;
-      return { resultado: { pontos: pt.pontos, mesas: pt.mesas, total: al.total } };
+      return { resultado: { pontos: pt.pontos, mesas: pt.mesas, total: al.total, essencias: ess } };
     },
     receber: function (p, a, ctx) {
       var pd = ctx.pendentes || {};

@@ -614,6 +614,10 @@ button.slot:hover, button.celula:hover, .focado { outline: 2px solid var(--ouro-
   --face-b: rgba(70, 140, 196, .99); --face-s: rgba(96, 164, 216, .99); --face-e: rgba(30, 90, 140, .99); --numero: #ffffff; }
 .d20g.skin-gelo .f { stroke: rgba(255, 255, 255, .7); stroke-width: 1.2; }
 .d20g.skin-gelo .n { stroke: rgba(13, 58, 92, .7); }
+.d20g.skin-prisma { --face-c: rgba(120, 90, 230, .97); --face-t: rgba(150, 120, 245, .97); --face-l: rgba(90, 64, 200, .98);
+  --face-b: rgba(40, 20, 110, .99); --face-s: rgba(60, 36, 150, .99); --face-e: rgba(24, 10, 70, .99); --numero: #ffd84a; }
+.d20g.skin-prisma .f { stroke: rgba(120, 255, 200, .6); stroke-width: 1.2; }
+.d20g.skin-prisma .n { stroke: rgba(120, 30, 0, .6); }
 .festival-loja { display: grid; gap: 8px; margin: 8px 0 16px; }
 .festival-oferta { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px;
   border: 1px solid rgba(140, 200, 240, .35); border-radius: 6px; background: rgba(120, 180, 230, .06); }

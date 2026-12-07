@@ -230,6 +230,9 @@ begin
     -- Festival do Solstício (Daniel, 07/12/2026): os Cristais de Gelo (caçada e loja, no servidor) também só o servidor escreve.
     new.dados := (new.dados - 'festival') || case when tg_op = 'UPDATE' and old.dados ? 'festival'
       then jsonb_build_object('festival', old.dados -> 'festival') else '{}'::jsonb end;
+    -- Loja do Altar (Daniel, 07/12/2026): as Essências Elementais (ganhas ao encerrar a partida) também só o servidor escreve.
+    new.dados := (new.dados - 'essencias') || case when tg_op = 'UPDATE' and old.dados ? 'essencias'
+      then jsonb_build_object('essencias', old.dados -> 'essencias') else '{}'::jsonb end;
   end if;
   -- trava contra ficha forjada: só nas gravações diretas pela API, e não para administradores
   if tg_op = 'UPDATE' then

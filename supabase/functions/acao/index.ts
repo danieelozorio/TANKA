@@ -264,7 +264,7 @@ export async function tratar(req: Request, base = URL_SUPABASE, agora = () => Da
     }
   }
   // Evento (Daniel, 18/11/2026): qual evento está aberto vem do banco.
-  if (acao === 'altarEntrar') {
+  if (acao === 'altarEntrar' || acao === 'altarLoja') {   // Loja do Altar (07/12/2026): só com o evento aberto
     const ev = await rpc('evento_atual', {});
     extra.evento = ev.ok ? await ev.json() : null;
   }

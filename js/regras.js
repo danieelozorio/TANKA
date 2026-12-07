@@ -2496,16 +2496,13 @@ Tanka.regras = (function () {
     f.cristais += n; f.total += n;
     return n;
   }
-  // Compra na Loja do Festival. Devolve { item?, texto } ou um texto com o motivo.
-  function festivalComprar(p, id, agora, rng) {
-    var F = D.FESTIVAL, o = F && F.loja.filter(function (x) { return x.id === id; })[0];
-    if (!o) return 'Item inválido.';
-    if (!festivalLojaAberta(agora)) return 'A Loja do Festival está fechada.';
-    var f = festivalDados(p);
-    if (o.limite && (f.compras[id] || 0) >= o.limite) return 'Você já comprou o máximo deste item.';
+  // Entrega uma oferta de loja de evento (Festival, Altar). Confere tudo antes; devolve { item?, texto } ou o motivo.
+  // carteira: { saldo, compras } (o saldo sai de carteira[campo]).
+  function comprarOfertaEvento(p, o, carteira, campo, bauCfg, rng) {
+    if (o.limite && (carteira.compras[o.id] || 0) >= o.limite) return 'Você já comprou o máximo deste item.';
     if (o.skin && skinsDoPersonagem(p).indexOf(o.skin) >= 0) return 'Você já tem essa skin.';
     if (o.titulo && (p.titulos || []).indexOf(o.titulo) >= 0) return 'Você já tem esse título.';
-    if (f.cristais < o.preco) return 'Cristais de Gelo insuficientes.';
+    if ((carteira[campo] || 0) < o.preco) return 'Saldo insuficiente.';
     if (o.bau && mochilaCheia(p)) return 'Mochila cheia!';
     rng = rng || Math.random;
     var item = null;
@@ -2513,15 +2510,39 @@ Tanka.regras = (function () {
     if (o.skin) { p.skinsDado = skinsDoPersonagem(p).concat([o.skin]); p.skinDado = o.skin; }
     if (o.titulo) { p.titulos = (p.titulos || []).concat([o.titulo]); p.titulo = o.titulo; }
     if (o.bau) {
-      var rar = rng() * 100 < F.bau.lendaria ? 'lendaria' : 'epica';
+      var rar = rng() * 100 < bauCfg.lendaria ? 'lendaria' : 'epica';
       var tipos = ['arma'].concat(TIPOS_ARMADURA), tipo = tipos[Math.floor(rng() * tipos.length)], esp = null;
       if (tipo === 'arma') { var ar = armasPermitidas(p); esp = ar[Math.floor(rng() * ar.length)]; }
       item = novoItem(tipo, p.classe, rar, rng, esp, Math.min(tetoNivelItem(), limitarNivel(p.nivel)));
       p.inventario.push(item);
     }
-    f.cristais -= o.preco;
-    f.compras[id] = (f.compras[id] || 0) + 1;
+    carteira[campo] -= o.preco;
+    carteira.compras[o.id] = (carteira.compras[o.id] || 0) + 1;
     return { item: item, texto: item ? nomeArma(item) + ' (' + D.raridades[item.raridade].nome + ', nível ' + item.nivel + ')' : o.nome };
+  }
+  // Compra na Loja do Festival. Devolve { item?, texto } ou um texto com o motivo.
+  function festivalComprar(p, id, agora, rng) {
+    var F = D.FESTIVAL, o = F && F.loja.filter(function (x) { return x.id === id; })[0];
+    if (!o) return 'Item inválido.';
+    if (!festivalLojaAberta(agora)) return 'A Loja do Festival está fechada.';
+    var r = comprarOfertaEvento(p, o, festivalDados(p), 'cristais', F.bau, rng);
+    return r === 'Saldo insuficiente.' ? 'Cristais de Gelo insuficientes.' : r;
+  }
+  // Loja do Altar dos Elementos (Daniel, 07/12/2026): p.essencias = { qtd, total, ev, compras } (compras zeram a cada evento).
+  function essenciasAltar(p, ev) {
+    var e = p.essencias;
+    if (!e || typeof e !== 'object') e = p.essencias = { qtd: 0, total: 0, ev: null, compras: {} };
+    e.compras = e.compras || {};
+    if (ev && e.ev !== ev) { e.ev = ev; e.compras = {}; }
+    return e;
+  }
+  function essenciasDaPartida(pontos) { return Math.floor(Math.max(0, Number(pontos) || 0) / D.EVENTO_ALTAR.loja.pontosPorEssencia); }
+  function altarLojaComprar(p, id, ev, rng) {
+    var L = D.EVENTO_ALTAR.loja, o = L.itens.filter(function (x) { return x.id === id; })[0];
+    if (!o) return 'Item inválido.';
+    if (!ev) return 'A Loja do Altar só abre com o evento aberto.';
+    var r = comprarOfertaEvento(p, o, essenciasAltar(p, ev), 'qtd', L.bau, rng);
+    return r === 'Saldo insuficiente.' ? 'Essências Elementais insuficientes.' : r;
   }
   function precoMercado(p) { return Math.round(precoDoNivel(p.nivel) * (N_.mercadoPrecoMult || 1)); }   // x3 (Daniel, 28/11/2026: épica e lendária na loja)
   // ---- Vitrine do Mestre (D.VITRINE): ofertas do dia, as mesmas para o mesmo herói no mesmo dia ----
@@ -4200,7 +4221,7 @@ Tanka.regras = (function () {
     var skin = D.SKINS_DADO.find(function (s) { return s.id === id; });
     if (!skin) return 'Skin inválida.';
     if (skin.historia) return 'Esta skin é prêmio da História (Aventura > História).';
-    if (skin.festival) return 'Esta skin é da Loja do Festival do Solstício.';
+    if (skin.festival) return 'Esta skin é da ' + (skin.lojaEvento || 'Loja do Festival') + '.';
     if (skinsDoPersonagem(p).indexOf(id) >= 0) return 'Você já tem essa skin.';
     if (skin.eter) return 'As skins de dado agora são vendidas na Loja de Éter.';   // Henri, 19/11/2026
     if (p.ouro < skin.preco) return 'Ouro insuficiente.';
@@ -4409,7 +4430,7 @@ Tanka.regras = (function () {
     fatorVida: fatorVida, hashFicha: hashFicha, textosFicha: textosFicha, respostaFicha: respostaFicha, aplicarFicha: aplicarFicha,
     vender: vender,
     comprar: comprar, vitrine: vitrine, comprarVitrine: comprarVitrine,
-    festivalAtivo: festivalAtivo, festivalLojaAberta: festivalLojaAberta, festivalDados: festivalDados, festivalComprar: festivalComprar,
+    festivalAtivo: festivalAtivo, essenciasAltar: essenciasAltar, essenciasDaPartida: essenciasDaPartida, altarLojaComprar: altarLojaComprar, festivalLojaAberta: festivalLojaAberta, festivalDados: festivalDados, festivalComprar: festivalComprar,
     rolarCristaisFestival: rolarCristaisFestival,
     danoArma: danoArmaComEncanto,
     danoComDefesa: danoComDefesa,

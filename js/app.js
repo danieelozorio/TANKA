@@ -2192,10 +2192,10 @@
         var botao = uso ? '<span class="online pequeno">✔ Em uso</span>'
           : tem ? '<button class="btn secundario" data-acao="skin-usar" data-valor="' + k.id + '">Usar</button>'
           : k.historia ? '<span class="suave pequeno">Prêmio da História</span>'
-          : k.festival ? '<span class="suave pequeno">Loja do Festival</span>'
+          : k.festival ? '<span class="suave pequeno">' + k.lojaEvento + '</span>'
           : k.eter ? botaoCompra('skin:' + k.id, k.eter, 'Comprar') : '';
         return '<div class="skin-carta' + (uso ? ' em-uso' : '') + '">' + d20Bonito(20, k.id) + '<strong>' + k.nome + '</strong>'
-          + '<span class="suave pequeno">' + (k.historia ? 'A Crônica de Eldrin' : k.festival ? 'Festival do Solstício' : k.eter ? k.eter + ' Éter' : 'Grátis') + '</span>' + botao + '</div>';
+          + '<span class="suave pequeno">' + (k.historia ? 'A Crônica de Eldrin' : k.festival ? k.origem : k.eter ? k.eter + ' Éter' : 'Grátis') + '</span>' + botao + '</div>';
       }).join('') + '</div></div>';
     var hist = (l.historico || []).map(function (h) {
       return '<li><span class="' + (h.valor > 0 ? 'online' : '') + '">' + (h.valor > 0 ? '+' : '−') + Math.abs(h.valor) + ' Éter</span> · ' + esc(h.motivo)
@@ -3302,10 +3302,10 @@
           var botao = uso ? '<span class="online pequeno">✔ Em uso</span>'
             : tem ? '<button class="btn secundario" data-acao="skin-usar" data-valor="' + k.id + '">Usar</button>'
             : k.historia ? '<span class="suave pequeno">Prêmio da História</span>'
-            : k.festival ? '<span class="suave pequeno">Loja do Festival</span>'
+            : k.festival ? '<span class="suave pequeno">' + k.lojaEvento + '</span>'
             : '<button class="btn" data-acao="skin-comprar" data-valor="' + k.id + '"' + (p.ouro < k.preco ? ' disabled' : '') + '>Comprar · ' + k.preco.toLocaleString('pt-BR') + ' de ouro</button>';
           return '<div class="skin-carta' + (uso ? ' em-uso' : '') + '">' + d20Bonito(20, k.id) + '<strong>' + k.nome + '</strong>'
-            + '<span class="suave pequeno">' + (k.historia ? 'A Crônica de Eldrin' : k.festival ? 'Festival do Solstício' : k.preco ? k.preco.toLocaleString('pt-BR') + ' de ouro' : 'Grátis') + '</span>' + botao + '</div>';
+            + '<span class="suave pequeno">' + (k.historia ? 'A Crônica de Eldrin' : k.festival ? k.origem : k.preco ? k.preco.toLocaleString('pt-BR') + ' de ouro' : 'Grátis') + '</span>' + botao + '</div>';
         }).join('') + '</div>',
     };
   }
@@ -9024,6 +9024,24 @@
       return '<span class="altar-pips q' + n + '">' + h + '</span>';
     }).join('');
   }
+  // Loja do Altar (Daniel, 07/12/2026): Essências Elementais (1 a cada 100 pontos de partida) → pergaminhos, baú, título, skin.
+  function lojaAltarHtml(p, ev) {
+    var L = EVA_.loja;
+    if (!L) return '';
+    var es = p.essencias || { qtd: 0, compras: {} }, compras = ev && es.ev === ev.id ? (es.compras || {}) : {};
+    var h = '<h3 class="subtitulo">🔮 Loja do Altar</h3><p class="suave pequeno">Cada partida encerrada dá <b>1 Essência Elemental a cada ' + L.pontosPorEssencia
+      + ' pontos</b>. As essências não somem quando o evento acaba: guarde para o próximo Altar. Os limites valem por evento.</p>'
+      + '<p class="destaque">🔮 Suas essências: <strong>' + Number(es.qtd || 0).toLocaleString('pt-BR') + '</strong></p><div class="festival-loja">';
+    L.itens.forEach(function (o) {
+      var n = compras[o.id] || 0, esgotado = o.limite && n >= o.limite;
+      var tem = (o.skin && R.skinsDoPersonagem(p).indexOf(o.skin) >= 0) || (o.titulo && (p.titulos || []).indexOf(o.titulo) >= 0);
+      var pode = !!ev && !esgotado && !tem && (es.qtd || 0) >= o.preco;
+      h += '<div class="festival-oferta altar-oferta"><div><strong>' + esc(o.nome) + '</strong>' + (o.txt ? '<div class="pequeno suave">' + esc(o.txt) + '</div>' : '')
+        + (o.limite ? '<div class="pequeno suave">Limite: ' + n + '/' + o.limite + '</div>' : '') + '</div>'
+        + '<button class="btn" data-acao="altar-loja" data-valor="' + o.id + '"' + (pode ? '' : ' disabled') + '>' + (tem || esgotado ? 'Já tem' : '🔮 ' + o.preco.toLocaleString('pt-BR')) + '</button></div>';
+    });
+    return h + '</div>';
+  }
   function abaEventos() {
     var p = estado.personagem, ev = estado.eventoAtual, al = p.altar, pt = al && al.partida;
     if (!estado.eventoRankingEm || Date.now() - estado.eventoRankingEm > 60000) { estado.eventoRankingEm = Date.now(); carregarRankingEvento(); }
@@ -9070,6 +9088,7 @@
       if (estado.altarFim && (pt.rolagens > 0 || pt.mesa.some(function (m) { return m.length && dadosParaCarta(pt.dados, m[m.length - 1].custo); })))
         h += '<p class="menos pequeno">Você ainda tem jogadas. Encerrando, os pontos desta partida (' + pt.pontos + ') vão para o ranking.</p>';
     }
+    h += lojaAltarHtml(p, ev);
     // ranking
     var rk = estado.eventoRanking;
     h += '<h3 class="subtitulo">🏆 Ranking do evento</h3>';
@@ -9201,13 +9220,27 @@
       case 'altar-encerrar':
         if (altarFila.length) { avisar('Espere a última jogada terminar.'); return true; }
         estado.altarFim = false; estado.altarSel = [];
-        acaoServidor('altarEncerrar', null, local(function () { var a = p.altar; a.total = (a.total || 0) + a.partida.pontos; a.partida = null; })).then(function (r) {
+        acaoServidor('altarEncerrar', null, local(function () { var a = p.altar, ess = R.essenciasDaPartida(a.partida.pontos), es = R.essenciasAltar(p); es.qtd += ess; es.total += ess; a.total = (a.total || 0) + a.partida.pontos; a.partida = null; })).then(function (r) {
           var res = r && r.resultado;
-          if (res) avisar('Partida encerrada: ' + res.pontos.toLocaleString('pt-BR') + ' pontos (total ' + res.total.toLocaleString('pt-BR') + ').', 'nivel');
+          if (res) avisar('Partida encerrada: ' + res.pontos.toLocaleString('pt-BR') + ' pontos (total ' + res.total.toLocaleString('pt-BR') + ')' + (res.essencias ? ' e +' + res.essencias + ' Essências Elementais 🔮' : '') + '.', 'nivel');
           setTimeout(carregarRankingEvento, 1500);
           depois();
         });
         return true;
+      case 'altar-loja': {   // Loja do Altar (07/12/2026)
+        var lid = el.dataset.valor, lOferta = EVA_.loja.itens.filter(function (o) { return o.id === lid; })[0], lLocal = null, idsAntesL = p.inventario.map(function (i) { return i.id; });
+        el.disabled = true;
+        acaoServidor('altarLoja', lid, function () {
+          lLocal = R.altarLojaComprar(p, lid, estado.eventoAtual && estado.eventoAtual.id);
+          if (typeof lLocal === 'string') { avisar(lLocal); lLocal = null; }
+        }).then(function (r) {
+          var ps = estado.personagem, novo = ps && ps.inventario.filter(function (i) { return idsAntesL.indexOf(i.id) < 0; })[0];
+          if (novo) avisar('Do Baú Elemental saiu: ' + R.nomeItem(novo) + ' (nível ' + (novo.nivel || 1) + ', ' + D.raridades[novo.raridade].nome + ')! Está na mochila.', 'item');
+          else if ((r || lLocal) && lOferta) avisar('Você trocou suas essências por: ' + lOferta.nome + '!', 'item');
+          telaJogo();
+        });
+        return true;
+      }
       case 'altar-rank-tudo': estado.altarRankTudo = !estado.altarRankTudo; redesenharAltar(); return true;
       case 'altar-premiar-pedir': estado.altarPremiar = true; redesenharAltar(); return true;
       case 'altar-admin': {

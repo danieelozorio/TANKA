@@ -1869,3 +1869,14 @@ GoatCounter (sem cookies) no `index.html` e no `jogar/index.html`, antes do `</h
   skin de dado `gelo` (`festival: true` em SKINS_DADO: não vende na Loja de Éter nem no Mercado).
 - schema.sql: gatilho da ficha protege `festival` (só o servidor escreve); `festival_ranking(meu, fest)` = top 20 por
   `total` (gastar não tira do ranking), sem bots nem admins. App: aba `festival` em Aventura (só nas datas; admin sempre).
+
+## Loja do Altar dos Elementos (Daniel, 07/12/2026)
+- `D.EVENTO_ALTAR.loja`: 1 Essência Elemental a cada 100 pontos da partida (simulação gulosa: ~5.400 pontos por partida,
+  ~54 essências; 5 partidas/dia ~270). Itens: 3 Perg. Raros 100, Perg. Épico 200, Baú Elemental 500 (12% lendária),
+  título "Mestre dos Elementos" 800 (1), Perg. Lendário 1000 (3 por evento), skin `prisma` 1500 (1).
+- Ficha: `p.essencias = { qtd, total, ev, compras }` (saldo fica entre eventos; compras zeram quando muda o evento).
+  Gatilho do schema protege `essencias`. Ganha em `altarEncerrar` (resultado.essencias).
+- Regras: `essenciasAltar`, `essenciasDaPartida`, `altarLojaComprar`; o miolo `comprarOfertaEvento` é o mesmo do Festival.
+  Servidor: ação `altarLoja` (a função `acao` busca `evento_atual` para ela também: só compra com o evento aberto).
+- Skins de loja de evento: `festival: true` + `lojaEvento` (texto do botão) + `origem` (texto embaixo) em SKINS_DADO.
+- Tela: `lojaAltarHtml` dentro da aba Evento (antes do ranking); clique `altar-loja` no `cliqueAltar`.

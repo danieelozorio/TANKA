@@ -901,6 +901,21 @@ Tanka.dados = {
       { ate: 1, ouro: 2000000, pergaminho: 'lendaria', qtd: 3 }, { ate: 3, ouro: 1000000, pergaminho: 'lendaria', qtd: 2 },
       { ate: 10, ouro: 500000, pergaminho: 'epica', qtd: 2 }, { ate: 50, ouro: 100000, pergaminho: 'rara', qtd: 1 },
     ],
+    // Loja do Altar (Daniel, 07/12/2026): cada partida encerrada dá 1 Essência Elemental a cada `pontosPorEssencia` pontos
+    // (uma partida dá ~5.400 pontos → ~54 essências; 5 por dia → ~270). As essências não somem entre um evento e outro;
+    // os limites (`limite`) valem por evento. A loja só abre com o evento aberto.
+    loja: {
+      pontosPorEssencia: 100,
+      itens: [
+        { id: 'perg-rara', nome: '3 Pergaminhos Raros', preco: 100, pergaminho: { raridade: 'rara', qtd: 3 } },
+        { id: 'perg-epica', nome: 'Pergaminho Épico', preco: 200, pergaminho: { raridade: 'epica', qtd: 1 } },
+        { id: 'bau', nome: 'Baú Elemental', preco: 500, bau: true, txt: 'Arma ou armadura do seu level: épica (ou lendária, 12%).' },
+        { id: 'titulo', nome: 'Título "Mestre dos Elementos"', preco: 800, titulo: 'Mestre dos Elementos', limite: 1 },
+        { id: 'perg-lendaria', nome: 'Pergaminho Lendário', preco: 1000, pergaminho: { raridade: 'lendaria', qtd: 1 }, limite: 3 },
+        { id: 'skin', nome: 'Skin de dado "Prisma Elemental"', preco: 1500, skin: 'prisma', limite: 1 },
+      ],
+      bau: { lendaria: 12, epica: 88 },
+    },
   },
   // ---------- Pacto de Ascensão (Daniel, nov/2026): árvore de pontos depois do level 40 ----------
   // 6 domínios x 2 trilhas. Cada trilha: 2 nós pequenos, 1 notável, 2 pequenos e a Pedra Angular (forte, com um custo).
@@ -1536,7 +1551,8 @@ Tanka.dados = {
     // Prêmio do último capítulo da História (não se compra).
     { id: 'selos', nome: 'Sete Selos', preco: 0, historia: true },
     // Prêmio da Loja do Festival do Solstício (dez/2026; não se compra com ouro nem Éter).
-    { id: 'gelo', nome: 'Gelo Eterno', preco: 0, festival: true },
+    { id: 'gelo', nome: 'Gelo Eterno', preco: 0, festival: true, lojaEvento: 'Loja do Festival', origem: 'Festival do Solstício' },
+    { id: 'prisma', nome: 'Prisma Elemental', preco: 0, festival: true, lojaEvento: 'Loja do Altar', origem: 'Altar dos Elementos' },
   ],
 
   // Preenchido abaixo a partir das áreas.

@@ -298,7 +298,7 @@ Tanka.contas = (function () {
       var guardado = contas[chave].personagens.find(function (x) { return x.id === personagemId; });
       if (!guardado) throw new Error('Personagem não encontrado.');
       var t = Date.now(), p = Tanka.regras.normalizar(JSON.parse(JSON.stringify(guardado)));
-      var extra = nome === 'altarEntrar' ? { evento: { id: 'local', tipo: 'altar', nome: Tanka.dados.EVENTO_ALTAR.nome, fim: null } } : undefined;   // prévia: evento de mentira
+      var extra = nome === 'altarEntrar' || nome === 'altarLoja' ? { evento: { id: 'local', tipo: 'altar', nome: Tanka.dados.EVENTO_ALTAR.nome, fim: null } } : undefined;   // prévia: evento de mentira
       var saida = Tanka.servidorAcoes.executar(p, nome, args, t, Math.random, extra);
       if (saida.erro) return { erro: saida.erro, personagem: JSON.parse(JSON.stringify(guardado)), agora: t, diferenca: 0 };
       p.versao = (Number(p.versao) || 0) + 1;
