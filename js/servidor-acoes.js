@@ -10,7 +10,7 @@ Tanka.servidorAcoes = (function () {
   var TIPOS_CRAFT = ['material', 'receita', 'protecao'];
   function nomeRaridadeItem(item) { return D.raridades[item.raridade].nome + (item.conjunto ? ' · Conjunto' : ''); }
   function nomeDrop(it) { return it.consumivel ? (it.qtd > 1 ? it.qtd + 'x ' : '') + R.nomeConsumivel(it) : R.nomeItem(it); }
-  function origemCaixa(o) { return { boss: 'boss', leilao: 'leilao', mercado: 'mercado', loja: 'mercado', oficina: 'oficina', 'boss-alianca': 'cla', torre: 'torre' }[o] || 'masmorra'; }
+  function origemCaixa(o) { return { boss: 'boss', leilao: 'leilao', mercado: 'mercado', loja: 'mercado', oficina: 'oficina', 'boss-alianca': 'cla', torre: 'torre', evento: 'evento' }[o] || 'masmorra'; }
   function origemCredito(m) {
     m = m || '';
     if (/^Torre/.test(m)) return 'torre';
@@ -53,6 +53,12 @@ Tanka.servidorAcoes = (function () {
         if (p.titulos.indexOf(tit.nome) < 0) p.titulos.push(tit.nome);
         p.titulo = tit.nome;
         aviso(rec, '🐉 Novo título: "' + tit.nome + '"!', 'nivel');
+        return;
+      }
+      if (it.tipo === 'essencias') {   // Altar: prêmio do ranking do dia (07/12/2026)
+        var pe = pegar(rec), nE = Math.max(0, Math.floor(pe.qtd || 0)), esA = R.essenciasAltar(p);
+        esA.qtd += nE; esA.total += nE;
+        aviso(rec, '🔮 Ranking do Altar (' + (pe.dia || 'ontem') + '): ' + pe.pos + 'º lugar, +' + nE + ' Essências Elementais!', 'item');
         return;
       }
       if (it.tipo === 'pergaminho') {

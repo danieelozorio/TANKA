@@ -797,7 +797,7 @@
   var ICONE_CARTA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 2.4V17h16V7.4l-8 5.3zM5.2 7 12 11.5 18.8 7z"/></svg>';
   var ICONE_SINO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a6 6 0 0 1 6 6v3.5l1.8 3.3A1 1 0 0 1 19 16H5a1 1 0 0 1-.9-1.2L6 11.5V8a6 6 0 0 1 6-6zm-2.5 15h5a2.5 2.5 0 0 1-5 0z"/></svg>';
   var ORIGENS_CAIXA = { boss: ['🐉', 'Chefe Mundial'], arena: ['⚔', 'Arena'], leilao: ['🔨', 'Leilão'], mercado: ['💰', 'Mercado'],
-    cla: ['🛡', 'Clã'], masmorra: ['🗝', 'Masmorra'], oficina: ['⚒', 'Oficina'], admin: ['📜', 'Mensagem do Reino'], torre: ['🗼', 'Torre'] };
+    cla: ['🛡', 'Clã'], masmorra: ['🗝', 'Masmorra'], oficina: ['⚒', 'Oficina'], admin: ['📜', 'Mensagem do Reino'], torre: ['🗼', 'Torre'], evento: ['🔮', 'Evento'] };
   function origemCaixa(o) {
     return { boss: 'boss', leilao: 'leilao', mercado: 'mercado', oficina: 'oficina', 'boss-alianca': 'cla', torre: 'torre' }[o] || 'masmorra';
   }
@@ -9055,7 +9055,7 @@
       + '<li>Os elementos <b>não se gastam</b>: ficam na mão para a próxima carta. Cada carta seguida antes de rolar é <b>combo</b> (+' + EVA_.pontos.combo + ' pontos por carta já pega nessa mão).</li>'
       + '<li>Marque elementos e <b>role</b>: os marcados ficam, os outros mudam. Marque <b>2</b> para <b>trocar por 1</b> que você escolher (' + (EVA_.trocasPorPartida || 2) + ' trocas por partida).</li>'
       + '<li>Monte zerado +' + EVA_.pontos.monte + ', <b>coluna completa +' + EVA_.pontos.coluna + '</b>, linha ou diagonal completa +' + EVA_.pontos.linha + ', mesa toda +' + EVA_.pontos.mesa + ' (e vem uma mesa nova).</li>'
-      + '<li><b>' + EVA_.entradasDia + ' partidas por dia</b>. Os pontos de todas somam no <b>ranking</b>; no fim do evento os melhores ganham prêmios.</li></ul></details>';
+      + '<li><b>' + EVA_.entradasDia + ' partidas por dia</b>. Os pontos somam no <b>ranking de hoje</b> (zera à meia-noite e paga essências pela colocação) e no <b>ranking geral</b> (prêmios no fim do evento).</li></ul></details>';
     if (!pt) {
       h += '<div class="botoes"><button class="btn" data-acao="altar-entrar"' + (!ev || usadas >= EVA_.entradasDia ? ' disabled' : '') + '>🎲 Começar partida</button></div>'
         + (usadas >= EVA_.entradasDia ? '<p class="suave pequeno">Suas partidas de hoje acabaram. Volte amanhã!</p>' : '');
@@ -9091,8 +9091,18 @@
     h += lojaAltarHtml(p, ev);
     // ranking
     var rk = estado.eventoRanking;
-    h += '<h3 class="subtitulo">🏆 Ranking do evento</h3>';
+    // Ranking do dia (Daniel, 07/12/2026): zera à meia-noite; a colocação do dia paga essências (D.EVENTO_ALTAR.premiosDia).
+    h += '<h3 class="subtitulo">📅 Ranking de hoje</h3><p class="suave pequeno">Zera à meia-noite. No fim do dia, cada colocação ganha Essências Elementais: '
+      + EVA_.premiosDia.map(function (x, i) { var de = i ? EVA_.premiosDia[i - 1].ate + 1 : 1; return (de === x.ate ? x.ate + 'º' : de + 'º–' + x.ate + 'º') + ' <b>' + x.essencias + '</b>'; }).join(' · ')
+      + ' · quem jogou <b>' + EVA_.premioDiaParticipar + '</b> 🔮</p>';
     if (!rk) h += '<p class="suave">Carregando…</p>';
+    else if (!rk.hoje || !rk.hoje.length) h += '<p class="suave pequeno">Ninguém pontuou hoje ainda.</p>';
+    else h += '<ol class="altar-ranking">' + rk.hoje.slice(0, estado.altarHojeTudo ? 50 : 10).map(function (x) {
+      return '<li' + (x.nome === p.nome ? ' class="eu"' : '') + '><span>' + x.pos + 'º</span><b>' + esc(x.nome) + '</b><small class="suave">Lv ' + x.nivel + '</small><em>' + Number(x.pontos).toLocaleString('pt-BR') + '</em></li>';
+    }).join('') + '</ol>' + (rk.hoje.length > 10 ? '<button class="btn secundario btn-pequeno" data-acao="altar-hoje-tudo">' + (estado.altarHojeTudo ? 'Ver menos' : 'Ver os ' + rk.hoje.length) + '</button>' : '');
+    if (rk && rk.euHoje) h += '<p class="pequeno">Você hoje: <b>' + rk.euHoje.pos + 'º</b> com ' + Number(rk.euHoje.pontos).toLocaleString('pt-BR') + ' pontos.</p>';
+    h += '<h3 class="subtitulo">🏆 Ranking geral do evento</h3>';
+    if (!rk) h += '';
     else if (!rk.top || !rk.top.length) h += '<p class="suave pequeno">Ninguém pontuou ainda.</p>';
     else h += '<ol class="altar-ranking">' + rk.top.slice(0, estado.altarRankTudo ? 50 : 10).map(function (x) {
       return '<li' + (x.nome === p.nome ? ' class="eu"' : '') + '><span>' + x.pos + 'º</span><b>' + esc(x.nome) + '</b><small class="suave">Lv ' + x.nivel + '</small><em>' + Number(x.pontos).toLocaleString('pt-BR') + '</em></li>';
@@ -9241,6 +9251,7 @@
         });
         return true;
       }
+      case 'altar-hoje-tudo': estado.altarHojeTudo = !estado.altarHojeTudo; redesenharAltar(); return true;
       case 'altar-rank-tudo': estado.altarRankTudo = !estado.altarRankTudo; redesenharAltar(); return true;
       case 'altar-premiar-pedir': estado.altarPremiar = true; redesenharAltar(); return true;
       case 'altar-admin': {

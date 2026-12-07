@@ -1880,3 +1880,9 @@ GoatCounter (sem cookies) no `index.html` e no `jogar/index.html`, antes do `</h
   Servidor: ação `altarLoja` (a função `acao` busca `evento_atual` para ela também: só compra com o evento aberto).
 - Skins de loja de evento: `festival: true` + `lojaEvento` (texto do botão) + `origem` (texto embaixo) em SKINS_DADO.
 - Tela: `lojaAltarHtml` dentro da aba Evento (antes do ranking); clique `altar-loja` no `cliqueAltar`.
+- Ranking do dia (Daniel, 07/12/2026): `evento_pontos_dia` (evento, dia de Brasília, personagem). `evento_registrar` soma lá
+  também e chama `evento_pagar_dias()`; o pg_cron `evento_pagar_dias` roda às 00:05 (03:05 UTC). Cada dia que acabou paga uma
+  vez (`evento_dias_pagos`): recompensa `{tipo:'essencias', qtd, pos, dia}` (origem 'evento'), entregue no `receber`.
+  Números iguais a `D.EVENTO_ALTAR.premiosDia`/`premioDiaParticipar` (1º 500, 2º 350, 3º 250, 4-10º 150, 11-50º 75, resto 25).
+  `evento_ranking` devolve também `hoje` e `euHoje`. O ranking geral (prêmios no fim do evento) continua igual.
+- Preços da Loja do Altar x3 (07/12/2026): 300 / 600 / 1.500 / 2.400 / 3.000 / 4.500.

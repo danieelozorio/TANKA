@@ -3231,14 +3231,15 @@ teste('Loja do Altar: essências por pontos, limites por evento, só com evento 
   assert.strictEqual(R.essenciasDaPartida(-5), 0);
   const p = R.criarPersonagem('Prisma', 'masculino', 'humano', 'mago'); R.admin.subirNivel(p, 29);
   assert.strictEqual(typeof R.altarLojaComprar(p, 'perg-rara', null), 'string', 'sem evento');
-  const e = R.essenciasAltar(p, 'ev1'); e.qtd = 5000;
+  const e = R.essenciasAltar(p, 'ev1'); e.qtd = 12000;
   for (let i = 0; i < 3; i++) assert.ok(R.altarLojaComprar(p, 'perg-lendaria', 'ev1').texto);
   assert.strictEqual(typeof R.altarLojaComprar(p, 'perg-lendaria', 'ev1'), 'string', 'limite 3');
   assert.ok(R.altarLojaComprar(p, 'perg-lendaria', 'ev2').texto, 'outro evento: limite zera');
-  assert.strictEqual(R.essenciasAltar(p).qtd, 1000, 'saldo continua entre eventos');
+  assert.strictEqual(R.essenciasAltar(p).qtd, 0, 'saldo continua entre eventos');
   assert.strictEqual(R.altarLojaComprar(p, 'skin', 'ev2'), 'Essências Elementais insuficientes.');
   R.essenciasAltar(p).qtd += L.itens.find(o => o.id === 'skin').preco;
   assert.ok(R.altarLojaComprar(p, 'skin', 'ev2').texto); assert.strictEqual(p.skinDado, 'prisma');
+  R.essenciasAltar(p).qtd += 1500;
   const r = R.altarLojaComprar(p, 'bau', 'ev2', () => 0.5);
   assert.ok(r.item && r.item.raridade === 'epica');
   assert.strictEqual(typeof R.comprarSkin(p, 'prisma'), 'string');

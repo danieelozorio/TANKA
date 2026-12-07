@@ -5182,6 +5182,25 @@ create table if not exists public.evento_registros (
   pontos int not null,
   criado_em timestamptz not null default now()
 );
+-- Ranking do dia do Altar (Daniel, 07/12/2026): pontos por dia (Brasília); o dia que acabou paga essências pela colocação.
+create table if not exists public.evento_pontos_dia (
+  evento text not null references public.eventos (id) on delete cascade,
+  dia date not null,
+  personagem_id text not null references public.personagens (id) on delete cascade,
+  pontos bigint not null default 0,
+  partidas int not null default 0,
+  atualizado_em timestamptz not null default now(),
+  primary key (evento, dia, personagem_id)
+);
+create table if not exists public.evento_dias_pagos (
+  evento text not null,
+  dia date not null,
+  pagos int not null default 0,
+  criado_em timestamptz not null default now(),
+  primary key (evento, dia)
+);
+alter table public.evento_pontos_dia enable row level security;
+alter table public.evento_dias_pagos enable row level security;
 alter table public.eventos enable row level security;
 alter table public.evento_pontos enable row level security;
 alter table public.evento_registros enable row level security;
@@ -5195,6 +5214,39 @@ $$;
 revoke execute on function public.evento_atual() from public, anon;
 grant execute on function public.evento_atual() to authenticated;
 
+-- Paga os dias que já acabaram (igual a D.EVENTO_ALTAR.premiosDia / premioDiaParticipar): cada um uma vez só. O prêmio vai
+-- para recompensas (tipo 'essencias'); a função `acao` entrega na ficha. Roda pelo pg_cron às 00:05 e a cada partida registrada.
+create or replace function public.evento_pagar_dias() returns int
+language plpgsql security definer set search_path = public as $$
+declare d record; r record; premios jsonb := '[{"ate":1,"essencias":500},{"ate":2,"essencias":350},{"ate":3,"essencias":250},{"ate":10,"essencias":150},{"ate":50,"essencias":75}]'::jsonb;
+  qtd int; n int; total int := 0; hoje date := (now() at time zone 'America/Sao_Paulo')::date;
+begin
+  for d in select distinct x.evento, x.dia from public.evento_pontos_dia x
+           where x.dia < hoje and not exists (select 1 from public.evento_dias_pagos g where g.evento = x.evento and g.dia = x.dia) loop
+    insert into public.evento_dias_pagos (evento, dia) values (d.evento, d.dia) on conflict do nothing;
+    if not found then continue; end if;
+    n := 0;
+    for r in select row_number() over (order by x.pontos desc, x.atualizado_em) as pos, x.personagem_id
+             from public.evento_pontos_dia x join public.personagens p on p.id = x.personagem_id join public.contas c on c.id = p.conta_id
+             where x.evento = d.evento and x.dia = d.dia and not c.bot and not c.admin and x.pontos > 0 loop
+      select coalesce((select (v ->> 'essencias')::int from jsonb_array_elements(premios) v where r.pos <= (v ->> 'ate')::int order by (v ->> 'ate')::int limit 1), 25) into qtd;
+      insert into public.recompensas (personagem_id, item, origem)
+        values (r.personagem_id, jsonb_build_object('tipo', 'essencias', 'qtd', qtd, 'pos', r.pos, 'dia', to_char(d.dia, 'DD/MM')), 'evento');
+      n := n + 1;
+    end loop;
+    update public.evento_dias_pagos set pagos = n where evento = d.evento and dia = d.dia;
+    total := total + n;
+  end loop;
+  return total;
+end $$;
+revoke execute on function public.evento_pagar_dias() from public, anon, authenticated;
+do $$ begin
+  create extension if not exists pg_cron;
+  perform cron.unschedule(jobid) from cron.job where jobname = 'evento_pagar_dias';
+  perform cron.schedule('evento_pagar_dias', '5 3 * * *', 'select public.evento_pagar_dias()');   -- 00:05 de Brasília
+exception when others then raise notice 'pg_cron indisponível (o dia é pago na próxima partida): %', sqlerrm;
+end $$;
+
 -- Só o servidor: soma os pontos de uma partida. reg = { id: '<personagem>:<evento>:<n>', evento, pontos }.
 create or replace function public.evento_registrar(pid text, reg jsonb) returns boolean
 language plpgsql security definer set search_path = public as $$
@@ -5206,6 +5258,9 @@ begin
   if not found then return true; end if;   -- já contado
   insert into public.evento_pontos as x (evento, personagem_id, pontos, partidas) values (ev, pid, pts, 1)
   on conflict (evento, personagem_id) do update set pontos = x.pontos + excluded.pontos, partidas = x.partidas + 1, atualizado_em = now();
+  insert into public.evento_pontos_dia as x (evento, dia, personagem_id, pontos, partidas) values (ev, (now() at time zone 'America/Sao_Paulo')::date, pid, pts, 1)
+  on conflict (evento, dia, personagem_id) do update set pontos = x.pontos + excluded.pontos, partidas = x.partidas + 1, atualizado_em = now();
+  perform public.evento_pagar_dias();   -- se o pg_cron não rodou, o dia de ontem é pago aqui
   return true;
 end $$;
 revoke execute on function public.evento_registrar(text, jsonb) from public, anon, authenticated;
@@ -5227,7 +5282,17 @@ begin
     'eu', (select jsonb_build_object('pontos', x.pontos, 'partidas', x.partidas,
         'pos', (select count(*) + 1 from public.evento_pontos y join public.personagens p2 on p2.id = y.personagem_id join public.contas c2 on c2.id = p2.conta_id
                 where y.evento = e.id and not c2.bot and not c2.admin and y.pontos > x.pontos))
-      from public.evento_pontos x where x.evento = e.id and x.personagem_id = meu));
+      from public.evento_pontos x where x.evento = e.id and x.personagem_id = meu),
+    -- Ranking do dia (07/12/2026): zera à meia-noite de Brasília
+    'hoje', coalesce((select jsonb_agg(r order by r.pos) from (
+        select row_number() over (order by x.pontos desc, x.atualizado_em) as pos, p.nome, coalesce((p.dados ->> 'nivel')::int, 1) as nivel, x.pontos, x.partidas
+        from public.evento_pontos_dia x join public.personagens p on p.id = x.personagem_id join public.contas c on c.id = p.conta_id
+        where x.evento = e.id and x.dia = (now() at time zone 'America/Sao_Paulo')::date and not c.bot and not c.admin
+        order by x.pontos desc, x.atualizado_em limit 50) r), '[]'::jsonb),
+    'euHoje', (select jsonb_build_object('pontos', x.pontos, 'partidas', x.partidas,
+        'pos', (select count(*) + 1 from public.evento_pontos_dia y join public.personagens p2 on p2.id = y.personagem_id join public.contas c2 on c2.id = p2.conta_id
+                where y.evento = e.id and y.dia = x.dia and not c2.bot and not c2.admin and y.pontos > x.pontos))
+      from public.evento_pontos_dia x where x.evento = e.id and x.dia = (now() at time zone 'America/Sao_Paulo')::date and x.personagem_id = meu));
 end $$;
 revoke execute on function public.evento_ranking(text) from public, anon;
 grant execute on function public.evento_ranking(text) to authenticated;
@@ -5280,6 +5345,7 @@ begin
     update public.eventos set ativo = true, fim = case when dias is null then fim else now() + make_interval(days => dias) end where id = e.id;
   elsif acao = 'premiar' then
     if e.id is null then raise exception 'Não há evento para premiar.'; end if;
+    perform public.evento_pagar_dias();
     for r in select row_number() over (order by x.pontos desc, x.atualizado_em) as pos, x.personagem_id
              from public.evento_pontos x join public.personagens p on p.id = x.personagem_id join public.contas c on c.id = p.conta_id
              where x.evento = e.id and not c.bot and not c.admin and x.pontos > 0 order by x.pontos desc, x.atualizado_em limit 50 loop

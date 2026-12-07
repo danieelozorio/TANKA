@@ -904,15 +904,19 @@ Tanka.dados = {
     // Loja do Altar (Daniel, 07/12/2026): cada partida encerrada dá 1 Essência Elemental a cada `pontosPorEssencia` pontos
     // (uma partida dá ~5.400 pontos → ~54 essências; 5 por dia → ~270). As essências não somem entre um evento e outro;
     // os limites (`limite`) valem por evento. A loja só abre com o evento aberto.
+    // Ranking do dia (Daniel, 07/12/2026): zera à meia-noite (Brasília); quem jogou ganha essências pela colocação do dia
+    // (entregues como prêmio pelo banco: evento_pagar_dias, IGUAL a estes números). Preços da loja x3 no mesmo dia.
+    premiosDia: [{ ate: 1, essencias: 500 }, { ate: 2, essencias: 350 }, { ate: 3, essencias: 250 }, { ate: 10, essencias: 150 }, { ate: 50, essencias: 75 }],
+    premioDiaParticipar: 25,
     loja: {
       pontosPorEssencia: 100,
       itens: [
-        { id: 'perg-rara', nome: '3 Pergaminhos Raros', preco: 100, pergaminho: { raridade: 'rara', qtd: 3 } },
-        { id: 'perg-epica', nome: 'Pergaminho Épico', preco: 200, pergaminho: { raridade: 'epica', qtd: 1 } },
-        { id: 'bau', nome: 'Baú Elemental', preco: 500, bau: true, txt: 'Arma ou armadura do seu level: épica (ou lendária, 12%).' },
-        { id: 'titulo', nome: 'Título "Mestre dos Elementos"', preco: 800, titulo: 'Mestre dos Elementos', limite: 1 },
-        { id: 'perg-lendaria', nome: 'Pergaminho Lendário', preco: 1000, pergaminho: { raridade: 'lendaria', qtd: 1 }, limite: 3 },
-        { id: 'skin', nome: 'Skin de dado "Prisma Elemental"', preco: 1500, skin: 'prisma', limite: 1 },
+        { id: 'perg-rara', nome: '3 Pergaminhos Raros', preco: 300, pergaminho: { raridade: 'rara', qtd: 3 } },
+        { id: 'perg-epica', nome: 'Pergaminho Épico', preco: 600, pergaminho: { raridade: 'epica', qtd: 1 } },
+        { id: 'bau', nome: 'Baú Elemental', preco: 1500, bau: true, txt: 'Arma ou armadura do seu level: épica (ou lendária, 12%).' },
+        { id: 'titulo', nome: 'Título "Mestre dos Elementos"', preco: 2400, titulo: 'Mestre dos Elementos', limite: 1 },
+        { id: 'perg-lendaria', nome: 'Pergaminho Lendário', preco: 3000, pergaminho: { raridade: 'lendaria', qtd: 1 }, limite: 3 },
+        { id: 'skin', nome: 'Skin de dado "Prisma Elemental"', preco: 4500, skin: 'prisma', limite: 1 },
       ],
       bau: { lendaria: 12, epica: 88 },
     },

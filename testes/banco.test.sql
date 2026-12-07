@@ -1640,6 +1640,17 @@ select pg_temp.falha($$select public.evento_registrar('t1', '{"id":"t1:x:1","eve
 select pg_temp.comoG('2');
 select pg_temp.igual(public.evento_ranking('g2') -> 'top' -> 0 ->> 'nome', 'Gru4', 'evento: ranking em ordem');
 select pg_temp.igual((public.evento_ranking('g2') -> 'eu' ->> 'pos')::int, 3, 'evento: minha posição');
+select pg_temp.igual(public.evento_ranking('g2') -> 'hoje' -> 0 ->> 'nome', 'Gru4', 'evento: ranking de hoje');
+select pg_temp.igual((public.evento_ranking('g2') -> 'euHoje' ->> 'pos')::int, 3, 'evento: minha posição de hoje');
+reset role;
+update public.evento_pontos_dia set dia = dia - 1;   -- o dia acabou
+select pg_temp.igual(public.evento_pagar_dias(), 3, 'evento: o dia que acabou paga a colocação');
+select pg_temp.igual(public.evento_pagar_dias(), 0, 'evento: cada dia paga uma vez só');
+select pg_temp.igual((select (item ->> 'qtd')::int from public.recompensas where personagem_id = 'g4' and item ->> 'tipo' = 'essencias'), 500, 'evento: 1º do dia ganha 500 essências');
+select pg_temp.igual((select (item ->> 'qtd')::int from public.recompensas where personagem_id = 'g2' and item ->> 'tipo' = 'essencias'), 250, 'evento: 3º do dia ganha 250');
+set role authenticated;
+select pg_temp.comoG('2');
+select pg_temp.igual(jsonb_array_length(public.evento_ranking('g2') -> 'hoje'), 0, 'evento: o ranking de hoje zerou');
 -- Festival do Solstício (07/12/2026): o jogador não grava cristais; o ranking lê dados.festival.total.
 reset role;
 update public.personagens set dados = dados || '{"festival":{"id":"fx","cristais":5,"total":50,"compras":{}}}' where id = 'g2';
@@ -1666,7 +1677,7 @@ select pg_temp.comoG('1');
 select pg_temp.igual((public.evento_admin('g1', 'premiar') ->> 'premiados')::int, 3, 'evento: admin dá os prêmios (admin fora)');
 reset role;
 select pg_temp.igual((select ouro from public.creditos where personagem_id = 'g4' and motivo like 'Evento%'), 2000000, 'evento: 1º lugar ganha o ouro do topo');
-select pg_temp.igual((select item ->> 'raridade' from public.recompensas where personagem_id = 'g2' and origem = 'evento'), 'lendaria', 'evento: 3º lugar ganha pergaminho lendário');
+select pg_temp.igual((select item ->> 'raridade' from public.recompensas where personagem_id = 'g2' and origem = 'evento' and item ->> 'tipo' = 'pergaminho'), 'lendaria', 'evento: 3º lugar ganha pergaminho lendário');
 select pg_temp.igual((select public.evento_atual()) is null, true, 'evento: premiado fecha');
 -- a ficha: partida e fila de pontos só o servidor escreve
 update public.contas set admin = false where id = '00000000-0000-0000-0000-0000000000f1';
