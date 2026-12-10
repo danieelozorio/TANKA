@@ -7,7 +7,7 @@ const versao = Number(process.env.ELDRIN_VERSAO_WEB || 0);
 
 fs.rmSync(saida, { recursive: true, force: true });
 fs.mkdirSync(saida, { recursive: true });
-['js', 'css', 'assets'].forEach((p) => fs.cpSync(path.join(raiz, p), path.join(saida, p), { recursive: true }));
+['js', 'css', 'assets', 'dados'].forEach((p) => fs.cpSync(path.join(raiz, p), path.join(saida, p), { recursive: true }));
 fs.rmSync(path.join(saida, 'js', 'contas-local.js'), { force: true });   // só para a prévia
 
 let html = fs.readFileSync(path.join(raiz, 'jogar', 'index.html'), 'utf8');

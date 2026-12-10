@@ -1582,6 +1582,34 @@ Tanka.dados = {
       .toLowerCase().replace(/^o /, '').trim().replace(/\s+/g, '-') + '.jpg';
   }
   var M = D.MONSTRO, vel = M.velocidade, def = M.defesa;
+  // Painel de balanceamento (Daniel, 10/12/2026): os números dos monstros vêm de dados/balanceamento.json (editado pelo
+  // painel em ferramentas/painel-balanceamento). No navegador, o arquivo é lido aqui mesmo; no servidor (Edge Function),
+  // nos testes e no painel, quem carrega este arquivo põe o conteúdo em Tanka.balanceamento antes. Sem o arquivo, valem
+  // os números escritos abaixo (areas, DROPS_CACADA, CRAFT.dropMaterial, MONSTRO.velocidadeHeroi).
+  function lerBalanceamento() {
+    if (typeof XMLHttpRequest === 'undefined' || typeof document === 'undefined') return null;
+    try {
+      var x = new XMLHttpRequest();
+      x.open('GET', 'dados/balanceamento.json', false);   // pequeno e antes de montar os monstros (por isso síncrono)
+      x.setRequestHeader('Cache-Control', 'no-cache');
+      x.send();
+      if ((x.status === 200 || x.status === 0) && x.responseText) return JSON.parse(x.responseText);
+    } catch (e) { /* sem o arquivo: valem os números do dados.js */ }
+    return null;
+  }
+  var BAL = (typeof Tanka !== 'undefined' && Tanka.balanceamento) || lerBalanceamento();
+  if (typeof Tanka !== 'undefined') Tanka.balanceamento = BAL || null;
+  var BAL_M = {}, BAL_G = (BAL && BAL.geral) || {};
+  ((BAL && BAL.biomas) || []).forEach(function (bi) { (bi.monstros || []).forEach(function (x) { if (x && x.id) BAL_M[x.id] = x; }); });
+  function par(v, padrao) { return Array.isArray(v) && v.length === 2 ? [Number(v[0]) || 0, Number(v[1]) || 0] : padrao; }
+  function num(v, padrao) { return v === null || v === undefined || v === '' || isNaN(Number(v)) ? padrao : Number(v); }
+  if (BAL_G.qualidadeDrop) D.DROPS_CACADA.qualidade = ['lendaria', 'epica', 'rara', 'comum'].map(function (r) { return { raridade: r, chance: num(BAL_G.qualidadeDrop[r], 0) }; });
+  var VEL_PCT = Array.isArray(BAL_G.velocidadeMonstroPct) ? BAL_G.velocidadeMonstroPct.map(Number) : M.velocidadeHeroi.map(function (v) { return v * 100; });
+  var VEL_CHEFE_PCT = num(BAL_G.velocidadeChefePct, null);
+  function dropsCertos(bm) {
+    return (Array.isArray(bm.dropsCertos) ? bm.dropsCertos : []).filter(function (d) { return d && (d.tipo === 'material' || d.tipo === 'pergaminho'); })
+      .map(function (d) { return { tipo: d.tipo, id: d.tipo === 'material' ? d.id : undefined, raridade: d.tipo === 'pergaminho' ? d.raridade : undefined, qtd: Math.max(1, Math.floor(num(d.qtd, 1))) }; });
+  }
   // 5% de arma com 70/22/7/1 de qualidade = comum 3,5%, rara 1,1%, épica 0,35%, lendária 0,05%.
   function tabelaDrop(chance) {
     if (!chance) return [];
@@ -1593,15 +1621,22 @@ Tanka.dados = {
     var velHeroi = D.VELOCIDADE.inicial * Math.pow(D.VELOCIDADE.porNivel, area.nivelMin - 1), velNova;
     area.monstros.forEach(function (m, i) {
       if (i > 0) { vel *= M.velocidadePorMonstro; def *= M.defesaPorMonstro; }
-      velNova = Math.max(1, Math.round(velHeroi * M.velocidadeHeroi[i]));
+      var bm = BAL_M[m.id] || {}, bc = bm.chance || {};
+      m.danoCacada = par(bm.ataque, m.danoCacada); m.dano = par(bm.ataqueMasmorra, m.dano);
+      velNova = Math.max(1, Math.round(velHeroi * num(bm.velocidadePct, VEL_PCT[i]) / 100));
       var f = Math.pow(2, i);
       var ataque = Math.round(b.ataque * Math.pow(c0.ataque, i));
-      var dc = D.DROPS_CACADA.monstros[i] || {};
+      var dp = D.DROPS_CACADA.monstros[i] || {};
+      var dc = { arma: num(bc.arma, dp.arma || 0), armadura: num(bc.armadura, dp.armadura || 0), pergaminho: num(bc.pergaminho, dp.pergaminho || 0) };
+      var ouro = par(bm.ouro, [area.ouro[i], area.ouro[i]]);
       D.monstros[m.id] = {
         nome: m.nome, descricao: m.descricao, area: area.id, indiceArea: indiceArea,
         hp: Math.round(b.hp * f * (area.ajusteVida || 1)), ataque: m.dano ? m.dano.slice() : [ataque, ataque], velocidade: velNova,
         ataqueCacada: m.danoCacada ? m.danoCacada.slice() : null,   // dano na caçada (vida cheia a cada luta); `ataque` vale na masmorra e nos bosses
-        defesa: Math.max(1, Math.round(def)), defesaMagica: Math.max(1, Math.round(def)), exp: Math.round(b.exp * M.expMonstros[i]), ouro: area.ouro[i],
+        defesa: Math.max(1, Math.round(def)), defesaMagica: Math.max(1, Math.round(def)), exp: Math.round(b.exp * M.expMonstros[i]),
+        // ouro: média (masmorra, História, telas); na caçada é sorteado entre ouroMin e ouroMax (R.sortearOuro)
+        ouro: Math.round((ouro[0] + ouro[1]) / 2), ouroMin: ouro[0], ouroMax: ouro[1],
+        chanceMaterial: num(bc.material, D.CRAFT.dropMaterial[i] || 0), dropsCertos: dropsCertos(bm),   // dropsCertos: caem sempre (100%)
         // Tabelas no formato { raridade, chance } (cumulativas): chance do drop x qualidade (DROPS_CACADA).
         chanceArma: dc.arma || 0, chanceArmadura: dc.armadura || 0,
         drops: tabelaDrop(dc.arma), dropsArmadura: tabelaDrop(dc.armadura), dropsItem: [],
@@ -1611,14 +1646,19 @@ Tanka.dados = {
       };
     });
     var m3 = D.monstros[area.monstros[2].id], c = area.chefe, C = D.chefe;
+    var bk = BAL_M[c.id] || {}, bkc = bk.chance || {};
+    c.danoCacada = par(bk.ataque, c.danoCacada); c.dano = par(bk.ataqueMasmorra, c.dano);
+    var ouroChefe0 = c.ouro != null ? c.ouro : m3.ouro * C.ouro, ouroChefe = par(bk.ouro, [ouroChefe0, ouroChefe0]);
+    var velChefe = bk.velocidadePct != null || VEL_CHEFE_PCT != null ? Math.max(1, Math.round(velHeroi * num(bk.velocidadePct, VEL_CHEFE_PCT) / 100)) : Math.max(1, Math.round(velNova * C.velocidade));
     D.monstros[c.id] = {
       nome: c.nome, descricao: c.descricao, area: area.id, indiceArea: indiceArea, chefe: true,
       ataqueCacada: c.danoCacada ? c.danoCacada.slice() : null,
       hp: Math.round(m3.hp * C.vida), ataque: c.dano ? c.dano.slice() : [Math.round(m3.ataque[0] * C.ataque), Math.round(m3.ataque[1] * C.ataque)],
-      velocidade: Math.max(1, Math.round(velNova * C.velocidade)), defesa: Math.round(m3.defesa * C.defesa), defesaMagica: Math.round(m3.defesa * C.defesa),
+      velocidade: velChefe, defesa: Math.round(m3.defesa * C.defesa), defesaMagica: Math.round(m3.defesa * C.defesa),
       // `ouro` e `exp` no chefe da área substituem a conta (5x o 3º monstro).
-      exp: c.exp != null ? c.exp : m3.exp * C.exp, ouro: c.ouro != null ? c.ouro : m3.ouro * C.ouro,
+      exp: c.exp != null ? c.exp : m3.exp * C.exp, ouro: Math.round((ouroChefe[0] + ouroChefe[1]) / 2), ouroMin: ouroChefe[0], ouroMax: ouroChefe[1],
       drops: [], dropsArmadura: [], dropsItem: [],
+      chanceMaterial: num(bkc.material, null), dropsCertos: dropsCertos(bk),
       // Drop e pergaminho: iguais para todos os chefes (D.chefe.drop / D.chefe.pergaminho).
       imagem: arquivo(c.nome),
     };

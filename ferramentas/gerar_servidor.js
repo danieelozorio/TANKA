@@ -6,7 +6,11 @@ const fs = require('fs'), path = require('path');
 const raiz = path.resolve(__dirname, '..');
 const ARQUIVOS = ['js/dados.js', 'js/historia.js', 'js/regras.js', 'js/servidor-cacada.js', 'js/servidor-acoes.js'];
 function gerar() {
-  return '// GERADO por ferramentas/gerar_servidor.js a partir de ' + ARQUIVOS.join(', ') + '. Não edite aqui.\n'
+  // Painel de balanceamento (10/12/2026): os números de dados/balanceamento.json entram antes do dados.js (o servidor não tem XHR).
+  const bal = path.join(raiz, 'dados', 'balanceamento.json');
+  const balJs = fs.existsSync(bal) ? 'var Tanka = { balanceamento: ' + JSON.stringify(JSON.parse(fs.readFileSync(bal, 'utf8'))) + ' };\n' : '';
+  return '// GERADO por ferramentas/gerar_servidor.js a partir de dados/balanceamento.json, ' + ARQUIVOS.join(', ') + '. Não edite aqui.\n'
+    + balJs
     + ARQUIVOS.map((f) => '// ---- ' + f + ' ----\n' + fs.readFileSync(path.join(raiz, f), 'utf8')).join('\n')
     + '\nexport default Tanka;\n';
 }

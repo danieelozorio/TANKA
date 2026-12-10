@@ -16,7 +16,7 @@ if (!URL_ || !CHAVE) { console.error('Faltam STRESS_URL e STRESS_CHAVE (projeto 
 if (/cwlcdeqvwzpveduzhaol|ayccftokfrzmvgawrkxr/.test(URL_)) { console.error('Recusado: este é o banco de verdade do jogo. Use um projeto de teste.'); process.exit(1); }
 
 // regras do jogo (para criar um personagem válido)
-const raiz = path.join(__dirname, '..', '..'), ctx = { console, Math, Date, JSON };
+const raiz = path.join(__dirname, '..', '..'), ctx = { console, Math, Date, JSON, Tanka: { balanceamento: JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'dados', 'balanceamento.json'), 'utf8')) } };
 ctx.window = ctx; vm.createContext(ctx);
 ['js/dados.js', 'js/historia.js', 'js/regras.js'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(raiz, f), 'utf8'), ctx));
 const R = ctx.Tanka.regras, D = ctx.Tanka.dados;

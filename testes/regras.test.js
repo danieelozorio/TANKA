@@ -4,7 +4,8 @@ const path = require('path');
 const vm = require('vm');
 const assert = require('assert');
 
-const ctx = {};
+// os números do painel de balanceamento (dados/balanceamento.json), como no jogo
+const ctx = { Tanka: { balanceamento: JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'dados', 'balanceamento.json'), 'utf8')) } };
 vm.createContext(ctx);
 ['dados.js', 'historia.js', 'regras.js'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), ctx));
 const { dados: D, regras: R } = vm.runInContext('Tanka', ctx);
@@ -3243,4 +3244,38 @@ teste('Loja do Altar: essências por pontos, limites por evento, só com evento 
   const r = R.altarLojaComprar(p, 'bau', 'ev2', () => 0.5);
   assert.ok(r.item && r.item.raridade === 'epica');
   assert.strictEqual(typeof R.comprarSkin(p, 'prisma'), 'string');
+});
+
+teste('painel de balanceamento: o arquivo muda ouro (faixa), velocidade, ataque, chances e drops certos', () => {
+  const bal = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'dados', 'balanceamento.json'), 'utf8'));
+  const lobo = bal.biomas[0].monstros[0], chefe = bal.biomas[0].monstros[3];
+  lobo.ouro = [10, 20]; lobo.velocidadePct = 100; lobo.ataque = [1, 2];
+  lobo.chance = { arma: 0, armadura: 0, pergaminho: 0, material: 100 };
+  lobo.dropsCertos = [{ tipo: 'pergaminho', raridade: 'epica', qtd: 2 }, { tipo: 'material', id: 'seiva', qtd: 1 }];
+  chefe.chance = { material: 0 };
+  const c2 = { Tanka: { balanceamento: bal } }; vm.createContext(c2);
+  ['dados.js', 'historia.js', 'regras.js'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8'), c2));
+  const D2 = c2.Tanka.dados, R2 = c2.Tanka.regras, m = D2.monstros.lobo;
+  assert.deepStrictEqual([m.ouroMin, m.ouroMax, m.ouro], [10, 20, 15]);
+  assert.strictEqual(m.velocidade, D2.VELOCIDADE.inicial);   // 100% do herói de level 1
+  assert.deepStrictEqual(Array.from(m.ataqueCacada), [1, 2]);
+  assert.strictEqual(D2.monstros.velgrath.chanceMaterial, 0);
+  const p = R2.criarPersonagem('Bal', 'masculino', 'humano', 'cavaleiro');
+  const ouros = new Set();
+  for (let i = 0; i < 300; i++) {
+    p.nivel = 1; p.exp = 0;
+    const b = R2.iniciarBatalha(p, 'lobo', Math.random); b.fim = 'vitoria';
+    const r = R2.concluirBatalha(p, b);
+    assert.ok(r.ouro >= 10 && r.ouro <= 20, 'ouro ' + r.ouro);
+    ouros.add(r.ouro);
+    assert.ok(!r.drop && !r.dropArmadura && !r.pergaminho, 'chance 0 de peça e pergaminho');
+    assert.ok(r.material && r.material.id === 'ferro', 'material 100%');
+    assert.strictEqual(r.dropsCertos.length, 2);
+  }
+  assert.ok(ouros.has(10) && ouros.has(20), 'sorteia de ponta a ponta');
+  assert.strictEqual(R2.qtdConsumivel(p, 'material', 'seiva'), 300);
+  // sem o arquivo, o mesmo jogo de antes: o arquivo do repositório é igual aos números do código
+  const c3 = { Tanka: { balanceamento: {} } }; vm.createContext(c3);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'dados.js'), 'utf8'), c3);
+  assert.strictEqual(c3.Tanka.dados.monstros.urso.ouro, D2.areas[0].ouro[2]);
 });

@@ -16,6 +16,7 @@ on:
       - 'js/**'
       - 'css/**'
       - 'assets/**'
+      - 'dados/**'
       - 'jogar/index.html'
       - 'app-android/**'
       - 'ferramentas/montar_app.js'

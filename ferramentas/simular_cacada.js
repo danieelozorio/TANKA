@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const raiz = path.join(__dirname, '..');
 function carregar() {
-  const ctx = { console }; vm.createContext(ctx);
+  const ctx = { console, Tanka: { balanceamento: JSON.parse(fs.readFileSync(path.join(raiz, 'dados', 'balanceamento.json'), 'utf8')) } }; vm.createContext(ctx);
   ['dados', 'historia', 'regras'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(raiz, 'js', f + '.js'), 'utf8'), ctx));
   return vm.runInContext('Tanka', ctx);
 }

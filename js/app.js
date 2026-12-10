@@ -1649,13 +1649,13 @@
     // Também na Arcane em tela estreita (Henri, nov/2026).
     var curto = CELULAR || (temaAtual() === 'arcane' && window.innerWidth <= 760);
     var resumo = curto ? '<div class="monstro-resumo"><span title="Estamina por luta">⚡ ' + R.custoEstamina(id) + '</span><span title="Exp por vitória, em % do seu level">✦ ' + expPct(estado.personagem, m.exp) + '</span>'
-      + '<span>◎ ' + m.ouro.toLocaleString('pt-BR') + '</span><span>❤ ' + m.hp.toLocaleString('pt-BR') + '</span><span>⚔ ' + danoMonstro(m.ataque) + '</span></div>' : '';
+      + '<span>◎ ' + ouroMonstroTxt(m) + '</span><span>❤ ' + m.hp.toLocaleString('pt-BR') + '</span><span>⚔ ' + danoMonstro(m.ataque) + '</span></div>' : '';
     return '<article class="monstro' + (R.monstroLiberado(p, id) ? '' : ' monstro-bloqueado') + (selecionado ? ' monstro-escolhido' : '') + '"><div class="moldura">' + F.imagemMonstro(id) + objetivoHistoriaHtml(id) + '</div><div class="corpo">'
       + '<h3>' + m.nome + '</h3>' + (curto ? resumo + '<details class="monstro-detalhes"><summary>Ver detalhes</summary><p class="suave">' + m.descricao + '</p>' : '<p class="suave">' + m.descricao + '</p>')
       + '<dl class="ficha-monstro"><dt>Vida</dt><dd>' + m.hp.toLocaleString('pt-BR') + '</dd><dt title="Dano de cada golpe (a sua defesa diminui)">Dano</dt><dd>' + danoMonstro(m.ataque) + '</dd>'
       + '<dt title="Reduz o seu dano em porcentagem">Defesa</dt><dd>' + m.defesa + ' <small class="suave">(−' + Math.round(100 - 10000 / (100 + m.defesa)) + '% de dano)</small></dd>'
       + '<dt>Velocidade</dt><dd>' + m.velocidade + '</dd><dt title="Quantas vezes o monstro ataca para cada ataque seu">Ataques/turno</dt><dd>' + fmt(ritmo) + '</dd>'
-      + '<dt>Experiência</dt><dd>' + m.exp.toLocaleString('pt-BR') + '</dd><dt>Ouro</dt><dd>' + m.ouro.toLocaleString('pt-BR') + '</dd>'
+      + '<dt>Experiência</dt><dd>' + m.exp.toLocaleString('pt-BR') + '</dd><dt>Ouro</dt><dd>' + ouroMonstroTxt(m) + '</dd>'
       + '<dt title="Estamina gasta em cada luta contra este monstro">Estamina</dt><dd>⚡ ' + R.custoEstamina(id) + '</dd>'
       + (m.chanceArma ? '<dt>Armas</dt><dd>' + m.chanceArma + '%</dd>' : '')
       + (m.chanceArmadura ? '<dt>Armaduras</dt><dd>' + m.chanceArmadura + '%</dd>' : '')
@@ -1742,7 +1742,7 @@
     var tem = R.estamina(p).pts >= custo, v = p.abates[id] || 0;
     var linhas = [
       ['Level', m.nivel], ['Vida', m.hp.toLocaleString('pt-BR')], ['Dano', danoMonstro(m.ataqueCacada || m.ataque)],
-      ['Estamina', custo + ' por luta'], ['Exp', '+' + m.exp.toLocaleString('pt-BR')], ['Ouro', '+' + m.ouro.toLocaleString('pt-BR')],
+      ['Estamina', custo + ' por luta'], ['Exp', '+' + m.exp.toLocaleString('pt-BR')], ['Ouro', '+' + ouroMonstroTxt(m)],
     ].map(function (x) { return '<li><span>' + x[0] + '</span><strong>' + x[1] + '</strong></li>'; }).join('');
     return '<div class="regiao-topo topo-pesadelo"><button class="btn secundario btn-pequeno" data-acao="pesadelo-mapa">← Reino do Pesadelo</button>'
       + '<div><h3>🌑 ' + esc(m.nome) + '</h3><p class="suave pequeno">' + esc(m.descricao) + '</p></div></div>'
@@ -5522,7 +5522,8 @@
     if (estado.cacada) {
       if (res.resultado === 'vitoria') linha('destaque', 'Vitória! +' + expPct(estado.personagem, res.exp) + ' de exp e +' + res.ouro + ' de ouro' + (res.vitalidade ? ' (Vitalidade x2)' : '') + '.' + (res.estamina ? ' −' + res.estamina + ' de estamina.' : '')
         + (res.material ? ' ⛏ +' + res.material.qtd + ' ' + esc(D.CRAFT.materiais[res.material.id].nome) + '.' : '')
-        + (res.cristaisGelo ? ' ❄ +' + res.cristaisGelo + ' Cristal(is) de Gelo.' : ''));
+        + (res.cristaisGelo ? ' ❄ +' + res.cristaisGelo + ' Cristal(is) de Gelo.' : '')
+        + (res.dropsCertos ? ' 🎁 ' + res.dropsCertos.map(function (d) { return '+' + d.qtd + ' ' + esc(d.nome); }).join(', ') + '.' : ''));
       if (res.material && estado.cacada) estado.cacada.materiais = (estado.cacada.materiais || 0) + res.material.qtd;
       if (res.resultado === 'vitoria') { /* já escreveu acima */ } else if (res.resultado === 'derrota') linha('dano-recebido', esc(estado.personagem.nome) + ' caiu em batalha.' + (res.expPerdida ? ' −' + expPct(estado.personagem, res.expPerdida) + ' de exp.' : '') + (res.estamina ? ' −' + res.estamina + ' de estamina.' : ''));
       else linha('errou', esc(estado.personagem.nome) + ' fugiu.');
@@ -5543,6 +5544,7 @@
       if (res.pergaminho) linha('destaque', 'Drop: ' + (res.qtdPergaminhos > 1 ? res.qtdPergaminhos + ' Pergaminhos' : 'Pergaminho') + ' para item ' + ITEM_RARIDADE[res.pergaminho] + '!');
       if (res.material) linha('destaque', '⛏ Material: ' + res.material.qtd + ' ' + esc(D.CRAFT.materiais[res.material.id].nome) + ' (Oficina).');
       if (res.cristaisGelo) linha('destaque', '❄ +' + res.cristaisGelo + ' Cristal(is) de Gelo (Festival do Solstício).');
+      if (res.dropsCertos) linha('destaque', '🎁 Drop certo: ' + res.dropsCertos.map(function (d) { return d.qtd + ' ' + esc(d.nome); }).join(', ') + '.');
     } else if (res.resultado === 'derrota') {
       linha('dano-recebido', esc(estado.personagem.nome) + ' caiu em batalha' + (res.expPerdida ? ' e perdeu ' + expPct(estado.personagem, res.expPerdida) + ' de exp' : '') + '.');
     } else {
@@ -9449,6 +9451,11 @@
     }, function () { estado.festivalRankingCarregando = false; estado.festivalRanking = { top: [] }; estado.festivalRankingEm = Date.now(); });
   }
   function dataBr(iso) { var d = iso.split('-'); return d[2] + '/' + d[1]; }
+  // Ouro do monstro: faixa do painel de balanceamento ("10–15") ou o valor fixo.
+  function ouroMonstroTxt(m) {
+    var a = m.ouroMin != null ? m.ouroMin : m.ouro, z = m.ouroMax != null ? m.ouroMax : a;
+    return z > a ? a.toLocaleString('pt-BR') + '–' + z.toLocaleString('pt-BR') : Number(m.ouro).toLocaleString('pt-BR');
+  }
   function abaFestival() {
     var p = estado.personagem, F = D.FESTIVAL, agora = C.agora(), fd = R.festivalDados(p);
     if (!estado.festivalRankingEm || Date.now() - estado.festivalRankingEm > 60000) carregarRankingFestival();

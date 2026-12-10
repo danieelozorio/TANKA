@@ -1,0 +1,470 @@
+{
+  "versao": 1,
+  "geral": {
+    "velocidadeMonstroPct": [70, 80, 90],
+    "velocidadeChefePct": 90,
+    "qualidadeDrop": {
+      "comum": 70,
+      "rara": 22,
+      "epica": 7,
+      "lendaria": 1
+    }
+  },
+  "biomas": [
+    {
+      "id": "floresta",
+      "nome": "Floresta Sombria",
+      "nivelMin": 1,
+      "monstros": [
+        {
+          "id": "lobo",
+          "nome": "Lobo Selvagem",
+          "velocidadePct": null,
+          "ataque": [7, 12],
+          "ataqueMasmorra": [3, 5],
+          "ouro": [2, 2],
+          "chance": {
+            "arma": 5,
+            "armadura": 5,
+            "pergaminho": 2,
+            "material": 6
+          },
+          "dropsCertos": []
+        },
+        {
+          "id": "cobra",
+          "nome": "Cobra Viscosa",
+          "velocidadePct": null,
+          "ataque": [9, 14],
+          "ataqueMasmorra": [4, 6],
+          "ouro": [5, 5],
+          "chance": {
+            "arma": 8,
+            "armadura": 8,
+            "pergaminho": 4,
+            "material": 8
+          },
+          "dropsCertos": []
+        },
+        {
+          "id": "urso",
+          "nome": "Urso Raivoso",
+          "velocidadePct": null,
+          "ataque": [14, 23],
+          "ataqueMasmorra": [5, 8],
+          "ouro": [8, 8],
+          "chance": {
+            "arma": 10,
+            "armadura": 10,
+            "pergaminho": 10,
+            "material": 10
+          },
+          "dropsCertos": []
+        },
+        {
+          "id": "velgrath",
+          "nome": "Velgrath, o Ancião Apodrecido",
+          "chefe": true,
+          "velocidadePct": null,
+          "ataque": [17, 21],
+          "ataqueMasmorra": [8, 10],
+          "ouro": [20, 20],
+          "chance": {
+            "material": 15
+          },
+          "dropsCertos": []
+        }
+      ]
+    },
+    {
+      "id": "pantano",
+      "nome": "Pântano de Brumafria",
+      "nivelMin": 5,
+      "monstros": [
+        {
+          "id": "sapo",
+          "nome": "Sapo Gigante",
+          "velocidadePct": null,
+          "ataque": [6, 10],
+          "ataqueMasmorra": [10, 15],
+          "ouro": [12, 12],
+          "chance": {
+            "arma": 5,
+            "armadura": 5,
+            "pergaminho": 2,
+            "material": 6
+          },
+          "dropsCertos": []
+        },
+        {
+          "id": "aranha",
+          "nome": "Aranha do Brejo",
+          "velocidadePct": null,
+          "ataque": [10, 14],
+          "ataqueMasmorra": [15, 20],
+          "ouro": [20, 20],
+          "chance": {
+            "arma": 8,
+            "armadura": 8,
+            "pergaminho": 4,
+            "material": 8
+          },
+          "dropsCertos": []
+        },
+        {
+          "id": "troll",
+          "nome": "Troll do Pântano",
+          "velocidadePct": null,
+          "ataque": [16, 21],
+          "ataqueMasmorra": [18, 22],
+          "ouro": [30, 30],
+          "chance": {
+            "arma": 10,
+            "armadura": 10,
+            "pergaminho": 10,
+            "material": 10
+          },
+          "dropsCertos": []
+        },
+        {
+          "id": "morgath",
+          "nome": "Morgath, a Bruxa do Brejo",
+          "chefe": true,
+          "velocidadePct": null,
+          "ataque": [18, 20],
+          "ataqueMasmorra": [25, 30],
+          "ouro": [150, 150],
+          "chance": {
+            "material": 15
+          },
+          "dropsCertos": []
+        }
+      ]
+    },
+    {
+      "id": "ruinas",
+      "nome": "Ruínas de Dravenhold",
+      "nivelMin": 10,
+      "monstros": [
+        {
+          "id": "esqueleto",
+          "nome": "Esqueleto Guerreiro",
+          "velocidadePct": null,
+          "ataque": [34, 48],
+          "ataqueMasmorra": [20, 28],
+          "ouro": [40, 40],
+          "chance": {
+            "arma": 5,
+            "armadura": 5,
+            "pergaminho": 2,
+            "material": 6
+          },
+          "dropsCertos": []
+        },
+        {
+          "id": "goblin",
+          "nome": "Goblin Saqueador",
+          "velocidadePct": null,
+          "ataque": [44, 58],
+          "ataqueMasmorra": [26, 35],
+          "ouro": [60, 60],
+          "chance": {
+            "arma": 8,
+            "armadura": 8,
+            "pergaminho": 4,
+            "material": 8
+          },
+          "dropsCertos": []
+        },
+        {
+          "id": "gargula",
+          "nome": "Gárgula",
+          "velocidadePct": null,
+          "ataque": [59, 81],
+          "ataqueMasmorra": [31, 42],
+          "ouro": [80, 80],
+          "chance": {
+            "arma": 10,
+            "armadura": 10,
+            "pergaminho": 10,
+            "material": 10
+          },
+          "dropsCertos": []
+        },
+        {
+          "id": "varnok",
+          "nome": "Varnok, o Lich",
+          "chefe": true,
+          "velocidadePct": null,
+          "ataque": [61, 82],
+          "ataqueMasmorra": [38, 52],
+          "ouro": [200, 200],
+          "chance": {
+            "material": 15
+          },
+          "dropsCertos": []
+        }
+      ]
+    },
+    {
+      "id": "torre",
+      "nome": "Torre Carmesim",
+      "nivelMin": 15,
+      "monstros": [
+        {
+          "id": "golem",
+          "nome": "Golem de Pedra",
+          "velocidadePct": null,
+          "ataque": [40, 53],
+          "ataqueMasmorra": [30, 40],
+          "ouro": [100, 100],
+          "chance": {
+            "arma": 5,
+            "armadura": 5,
+            "pergaminho": 2,
+            "material": 6
+          },
+          "dropsCertos": []
+        },
+        {
+          "id": "cultista",
+          "nome": "Cultista Sombrio",
+          "velocidadePct": null,
+          "ataque": [50, 69],
+          "ataqueMasmorra": [38, 52],
+          "ouro": [150, 150],
+          "chance": {
+            "arma": 8,
+            "armadura": 8,
+            "pergaminho": 4,
+            "material": 8
+          },
+          "dropsCertos": []
+        },
+        {
+          "id": "espectro",
+          "nome": "Espectro",
+          "velocidadePct": null,
+          "ataque": [74, 104],
+          "ataqueMasmorra": [46, 63],
+          "ouro": [200, 200],
+          "chance": {
+            "arma": 10,
+            "armadura": 10,
+            "pergaminho": 10,
+            "material": 10
+          },
+          "dropsCertos": []
+        },
+        {
+          "id": "guardiao",
+          "nome": "O Guardião da Torre",
+          "chefe": true,
+          "velocidadePct": null,
+          "ataque": [91, 123],
+          "ataqueMasmorra": [56, 75],
+          "ouro": [1000, 1000],
+          "chance": {
+            "material": 15
+          },
+          "dropsCertos": []
+        }
+      ]
+    },
+    {
+      "id": "areias",
+      "nome": "Areias Rubras",
+      "nivelMin": 20,
+      "monstros": [
+        {
+          "id": "escorpiao",
+          "nome": "Escorpião Gigante",
+          "velocidadePct": null,
+          "ataque": [73, 97],
+          "ataqueMasmorra": [44, 59],
+          "ouro": [150, 150],
+          "chance": {
+            "arma": 5,
+            "armadura": 5,
+            "pergaminho": 2,
+            "material": 6
+          },
+          "dropsCertos": []
+        },
+        {
+          "id": "lagarto",
+          "nome": "Homem-Lagarto",
+          "velocidadePct": null,
+          "ataque": [90, 123],
+          "ataqueMasmorra": [54, 74],
+          "ouro": [300, 300],
+          "chance": {
+            "arma": 8,
+            "armadura": 8,
+            "pergaminho": 4,
+            "material": 8
+          },
+          "dropsCertos": []
+        },
+        {
+          "id": "mumia",
+          "nome": "Múmia",
+          "velocidadePct": null,
+          "ataque": [122, 164],
+          "ataqueMasmorra": [68, 92],
+          "ouro": [600, 600],
+          "chance": {
+            "arma": 10,
+            "armadura": 10,
+            "pergaminho": 10,
+            "material": 10
+          },
+          "dropsCertos": []
+        },
+        {
+          "id": "farao",
+          "nome": "O Faraó Sem Nome",
+          "chefe": true,
+          "velocidadePct": null,
+          "ataque": [153, 205],
+          "ataqueMasmorra": [82, 110],
+          "ouro": [3000, 3000],
+          "chance": {
+            "material": 15
+          },
+          "dropsCertos": []
+        }
+      ]
+    },
+    {
+      "id": "vale",
+      "nome": "Vale dos Dragões",
+      "nivelMin": 25,
+      "monstros": [
+        {
+          "id": "drake",
+          "nome": "Drake",
+          "velocidadePct": null,
+          "ataque": [136, 187],
+          "ataqueMasmorra": [54, 74],
+          "ouro": [450, 450],
+          "chance": {
+            "arma": 5,
+            "armadura": 5,
+            "pergaminho": 2,
+            "material": 6
+          },
+          "dropsCertos": []
+        },
+        {
+          "id": "wyvern",
+          "nome": "Wyvern",
+          "velocidadePct": null,
+          "ataque": [172, 232],
+          "ataqueMasmorra": [68, 92],
+          "ouro": [900, 900],
+          "chance": {
+            "arma": 8,
+            "armadura": 8,
+            "pergaminho": 4,
+            "material": 8
+          },
+          "dropsCertos": []
+        },
+        {
+          "id": "cavaleiroDraconico",
+          "nome": "Cavaleiro Dracônico",
+          "velocidadePct": null,
+          "ataque": [248, 334],
+          "ataqueMasmorra": [86, 116],
+          "ouro": [1800, 1800],
+          "chance": {
+            "arma": 10,
+            "armadura": 10,
+            "pergaminho": 10,
+            "material": 10
+          },
+          "dropsCertos": []
+        },
+        {
+          "id": "vharkesh",
+          "nome": "Vhar'kesh, o Dragão Ancião",
+          "chefe": true,
+          "velocidadePct": null,
+          "ataque": [249, 338],
+          "ataqueMasmorra": [103, 140],
+          "ouro": [9000, 9000],
+          "chance": {
+            "material": 15
+          },
+          "dropsCertos": []
+        }
+      ]
+    },
+    {
+      "id": "cume",
+      "nome": "Cume do Fogo Eterno",
+      "nivelMin": 30,
+      "monstros": [
+        {
+          "id": "salamandra",
+          "nome": "Salamandra",
+          "velocidadePct": null,
+          "ataque": [289, 387],
+          "ataqueMasmorra": [82, 110],
+          "ouro": [1350, 1350],
+          "chance": {
+            "arma": 5,
+            "armadura": 5,
+            "pergaminho": 2,
+            "material": 6
+          },
+          "dropsCertos": []
+        },
+        {
+          "id": "demonio",
+          "nome": "Demônio de Lava",
+          "velocidadePct": null,
+          "ataque": [359, 486],
+          "ataqueMasmorra": [102, 138],
+          "ouro": [2700, 2700],
+          "chance": {
+            "arma": 8,
+            "armadura": 8,
+            "pergaminho": 4,
+            "material": 8
+          },
+          "dropsCertos": []
+        },
+        {
+          "id": "elemental",
+          "nome": "Elemental de Fogo",
+          "velocidadePct": null,
+          "ataque": [470, 636],
+          "ataqueMasmorra": [128, 173],
+          "ouro": [5400, 5400],
+          "chance": {
+            "arma": 10,
+            "armadura": 10,
+            "pergaminho": 10,
+            "material": 10
+          },
+          "dropsCertos": []
+        },
+        {
+          "id": "ignaroth",
+          "nome": "Ignaroth, Senhor das Chamas",
+          "chefe": true,
+          "velocidadePct": null,
+          "ataque": [759, 1023],
+          "ataqueMasmorra": [154, 208],
+          "ouro": [27000, 27000],
+          "chance": {
+            "material": 15
+          },
+          "dropsCertos": []
+        }
+      ]
+    }
+  ]
+}

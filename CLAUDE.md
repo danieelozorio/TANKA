@@ -67,6 +67,8 @@ isso alguns números vivem nos dois lados (ver `tanka_dados()` abaixo).
 - `index.html` — página de apresentação (botão Jogar). `jogar/index.html` — página do jogo (endereço /jogar/; usa
   `<base href="../">`, então js/css/assets continuam na raiz). `js/config.js` (Supabase), `js/contas.js` (login e chamadas ao servidor via REST/RPC),
   `js/contas-local.js` (versão sem servidor, para a prévia).
+- `dados/balanceamento.json` — números dos monstros por bioma (velocidade, ataque, ouro, chances, drops certos), editados pelo
+  painel `ferramentas/painel-balanceamento` (localhost). O jogo e o servidor leem ao abrir; vale por cima do `dados.js`.
 - `js/historia.js` — capítulos da história (regiões, chefes, prêmios).
 - `js/dados.js` — **todos os números do jogo** (`Tanka.dados`): classes, raças, itens, raridades, preços, monstros e áreas
   (`dano` em faixa), encantamento, VIDA, ARENA, ALIANCA, MISSOES, SKINS_DADO, RECOMECO.

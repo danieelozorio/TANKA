@@ -1886,3 +1886,21 @@ GoatCounter (sem cookies) no `index.html` e no `jogar/index.html`, antes do `</h
   Números iguais a `D.EVENTO_ALTAR.premiosDia`/`premioDiaParticipar` (1º 500, 2º 350, 3º 250, 4-10º 150, 11-50º 75, resto 25).
   `evento_ranking` devolve também `hoje` e `euHoje`. O ranking geral (prêmios no fim do evento) continua igual.
 - Preços da Loja do Altar x3 (07/12/2026): 300 / 600 / 1.500 / 2.400 / 3.000 / 4.500.
+
+## Painel de balanceamento (Daniel, 10/12/2026)
+- Arquivo: `dados/balanceamento.json` (só números). `geral`: velocidadeMonstroPct [1º,2º,3º], velocidadeChefePct (% da
+  velocidade de um herói no level mínimo do bioma), qualidadeDrop (4 raridades, soma 100). `biomas[].monstros[]` (3 + chefe):
+  velocidadePct (null = geral), ataque (caçada) e ataqueMasmorra [mín,máx], ouro [mín,máx], chance {arma, armadura,
+  pergaminho, material} (chefe: só material; arma/armadura/pergaminho do chefe seguem `D.chefe`), dropsCertos
+  [{tipo:'material', id, qtd} | {tipo:'pergaminho', raridade, qtd}] (100%, só sem a penalidade de área abaixo do level).
+- Leitura: `js/dados.js` lê `Tanka.balanceamento` (servidor/testes/painel põem antes) ou busca o arquivo por XHR síncrono
+  (Cache-Control: no-cache; sem `?v`). Sem arquivo, valem os números do código. `gerar_servidor.js` embute o JSON no pacote da
+  Edge Function; os workflows (função e APK) e `montar_app.js` incluem `dados/`. Testes e simuladores carregam o JSON.
+- Regras novas: `R.sortearOuro` (caçada sorteia entre `ouroMin`/`ouroMax`; `m.ouro` = média, usado na masmorra/História/telas),
+  `m.chanceMaterial` (no `rolarMaterial`), `R.entregarDropsCertos` (`res.dropsCertos`, linha 🎁 no log).
+- `node ferramentas/gerar_balanceamento.js --refazer` volta o arquivo aos números escritos no código.
+- Painel: `node ferramentas/painel-balanceamento/servidor.js` (ou `abrir-painel.bat`/`.command`) → http://localhost:8130.
+  Só 127.0.0.1; PUT exige `X-Painel: 1` e o hash do arquivo lido (409 se mudou fora do painel); valida com `validar.js`
+  (mesmo arquivo na página e no servidor) e grava inteiro (tmp + rename). A página roda o `js/dados.js` com o arquivo editado
+  para mostrar velocidade final, vida e exp.
+- Pesadelo, Torre, Chefe Mundial e bosses de clã derivam de alguns desses monstros (ex.: Ignaroth) e não estão no painel.

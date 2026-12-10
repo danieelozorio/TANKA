@@ -981,10 +981,11 @@ Tanka.regras = (function () {
     var m = D.monstros[monstroId], area = areaDoMonstro(monstroId), C = D.CRAFT;
     if (!m || !area) return null;
     var extra = ehColetor(p) ? 1 + C.coletorBonus / 100 : 1;
-    if (m.chefe) { var mc = materialDoChefe(m.base || monstroId); return mc && rng() * 100 < C.dropChefe * extra ? { id: mc, qtd: 1 } : null; }
+    // chanceMaterial: do painel de balanceamento (dados/balanceamento.json), por monstro; sem ela, a regra antiga
+    if (m.chefe) { var mc = materialDoChefe(m.base || monstroId), pc = m.chanceMaterial != null ? m.chanceMaterial : C.dropChefe; return mc && rng() * 100 < pc * extra ? { id: mc, qtd: 1 } : null; }
     var pos = area.monstros.map(function (x) { return x.id; }).indexOf(monstroId);
-    var id = materialDaArea(area.id);
-    return id && rng() * 100 < (C.dropMaterial[pos] || 0) * extra ? { id: id, qtd: 1 } : null;
+    var id = materialDaArea(area.id), pm = m.chanceMaterial != null ? m.chanceMaterial : (C.dropMaterial[pos] || 0);
+    return id && rng() * 100 < pm * extra ? { id: id, qtd: 1 } : null;
   }
   // Região mais alta liberada pelo level (as Minas mineram o material dela).
   function areaDasMinas(p) { return D.areas.filter(function (a) { return p.nivel >= a.nivelMin; }).pop() || D.areas[0]; }
@@ -2378,7 +2379,8 @@ Tanka.regras = (function () {
       if (!m.pesadelo && p.nivel >= D.PESADELO.mapaNivelExp) { res.exp = Math.max(1, Math.floor(res.exp * D.PESADELO.mapaExpPct / 100)); res.expReino = true; }
       // Área abaixo do nível do herói: o ouro cai na mesma proporção da exp e não cai nenhum drop.
       res.penalizado = res.fatorExp < 100;
-      res.ouro = res.penalizado ? Math.max(1, Math.floor(m.ouro * res.fatorExp / 100)) : m.ouro;
+      var ouroBase = sortearOuro(m, b.rng);   // entre o mínimo e o máximo do painel de balanceamento
+      res.ouro = res.penalizado ? Math.max(1, Math.floor(ouroBase * res.fatorExp / 100)) : ouroBase;
       if (bonus && bonus.exp) res.exp = Math.floor(res.exp * (1 + bonus.exp / 100));
       if (bonus && bonus.ouro) res.ouro = Math.floor(res.ouro * (1 + bonus.ouro / 100));
       if (b.s.bonusRecompensa) {   // passiva do Coletor
@@ -2432,6 +2434,7 @@ Tanka.regras = (function () {
         res.material = rolarMaterial(p, b.monstroId, b.rng);
         if (res.material) mudarConsumivel(p, 'material', res.material.id, res.material.qtd);
       }
+      if (!res.penalizado && m.dropsCertos && m.dropsCertos.length) res.dropsCertos = entregarDropsCertos(p, m.dropsCertos);
     } else if (!b.fim) {
       evitarChefe(p, b.monstroId);   // fugiu da luta contra o chefe
     } else if (b.fim === 'derrota') {   // perde a estamina da luta e parte da exp
@@ -2440,6 +2443,23 @@ Tanka.regras = (function () {
       p.exp -= res.expPerdida;
     }
     return res;
+  }
+
+  // Painel de balanceamento (Daniel, 10/12/2026): ouro sorteado entre ouroMin e ouroMax (sem faixa, o ouro fixo).
+  function sortearOuro(m, rng) {
+    var a = m.ouroMin != null ? m.ouroMin : m.ouro, z = m.ouroMax != null ? m.ouroMax : a;
+    if (!(z > a)) return a;
+    return a + Math.floor((rng || Math.random)() * (z - a + 1));
+  }
+  // Drops certos (100%): material da lista de materiais ou pergaminho de uma raridade. Devolve o que entregou.
+  function entregarDropsCertos(p, lista) {
+    var saida = [];
+    lista.forEach(function (d) {
+      var q = Math.max(1, Math.floor(d.qtd || 1));
+      if (d.tipo === 'material' && D.CRAFT.materiais[d.id]) { mudarConsumivel(p, 'material', d.id, q); saida.push({ tipo: 'material', id: d.id, qtd: q, nome: D.CRAFT.materiais[d.id].nome }); }
+      else if (d.tipo === 'pergaminho' && D.raridades[d.raridade]) { mudarPergaminho(p, d.raridade, q); saida.push({ tipo: 'pergaminho', raridade: d.raridade, qtd: q, nome: 'Pergaminho ' + ({ comum: 'Comum', rara: 'Raro', epica: 'Épico', lendaria: 'Lendário' }[d.raridade]) }); }
+    });
+    return saida.length ? saida : undefined;
   }
 
   // Vende qualquer item que não esteja equipado nem travado.
@@ -4430,7 +4450,7 @@ Tanka.regras = (function () {
     fatorVida: fatorVida, hashFicha: hashFicha, textosFicha: textosFicha, respostaFicha: respostaFicha, aplicarFicha: aplicarFicha,
     vender: vender,
     comprar: comprar, vitrine: vitrine, comprarVitrine: comprarVitrine,
-    festivalAtivo: festivalAtivo, essenciasAltar: essenciasAltar, essenciasDaPartida: essenciasDaPartida, altarLojaComprar: altarLojaComprar, festivalLojaAberta: festivalLojaAberta, festivalDados: festivalDados, festivalComprar: festivalComprar,
+    festivalAtivo: festivalAtivo, sortearOuro: sortearOuro, entregarDropsCertos: entregarDropsCertos, essenciasAltar: essenciasAltar, essenciasDaPartida: essenciasDaPartida, altarLojaComprar: altarLojaComprar, festivalLojaAberta: festivalLojaAberta, festivalDados: festivalDados, festivalComprar: festivalComprar,
     rolarCristaisFestival: rolarCristaisFestival,
     danoArma: danoArmaComEncanto,
     danoComDefesa: danoComDefesa,

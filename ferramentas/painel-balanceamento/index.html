@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Balanceamento · Eldrin</title>
+<style>
+  :root {
+    --fundo: #14110d; --painel: #1d1914; --painel2: #26211a; --linha: #3a3227; --texto: #eee5d3; --suave: #a89a82;
+    --ouro: #e0b45a; --ouro-escuro: #8a6a2c; --erro: #ff7a6b; --erro-fundo: #3a1b17; --mudou: #2c3b23; --mudou-borda: #8fc06a; --ok: #8fc06a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--texto); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--painel); border-bottom: 1px solid var(--linha); padding: 10px 20px;
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  h1 { font: 600 18px Georgia, "Times New Roman", serif; color: var(--ouro); margin: 0; letter-spacing: .3px; }
+  h1 small { color: var(--suave); font: 13px system-ui, sans-serif; margin-left: 6px; }
+  .abas { display: flex; gap: 4px; }
+  .aba { background: none; border: 1px solid transparent; color: var(--suave); padding: 6px 14px; border-radius: 6px; cursor: pointer; font: inherit; }
+  .aba.ativa { color: var(--ouro); border-color: var(--ouro-escuro); background: var(--painel2); }
+  .espaco { flex: 1; }
+  .estado { font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--linha); color: var(--suave); white-space: nowrap; }
+  .estado.sujo { color: #ffd27a; border-color: #8a6a2c; background: #2f2412; }
+  .estado.salvo { color: var(--ok); border-color: #3f5a2e; }
+  button.btn { font: inherit; padding: 7px 16px; border-radius: 6px; cursor: pointer; border: 1px solid var(--ouro-escuro); background: var(--painel2); color: var(--texto); }
+  button.btn.principal { background: var(--ouro); color: #1b1408; border-color: var(--ouro); font-weight: 600; }
+  button.btn:disabled { opacity: .45; cursor: default; }
+  main { padding: 16px 20px 60px; max-width: 1500px; margin: 0 auto; }
+  .aviso { background: var(--erro-fundo); border: 1px solid var(--erro); color: #ffd9d3; padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; }
+  .aviso ul { margin: 6px 0 0; padding-left: 20px; }
+  .aviso.info { background: #1f2a33; border-color: #4f7895; color: #d7e9f6; }
+  .nota { color: var(--suave); font-size: 13px; margin: 0 0 14px; }
+  section.cartao { background: var(--painel); border: 1px solid var(--linha); border-radius: 10px; padding: 14px 16px; margin-bottom: 16px; }
+  section.cartao h2 { font: 600 16px Georgia, serif; color: var(--ouro); margin: 0 0 4px; }
+  section.cartao h2 small { font: 13px system-ui, sans-serif; color: var(--suave); margin-left: 8px; }
+  .campos { display: flex; flex-wrap: wrap; gap: 14px 22px; margin-top: 10px; }
+  .campo label { display: block; font-size: 12px; color: var(--suave); margin-bottom: 3px; }
+  .soma { font-size: 13px; margin-top: 8px; color: var(--suave); }
+  .soma.ruim { color: var(--erro); }
+  input, select { font: inherit; color: var(--texto); background: #100d0a; border: 1px solid var(--linha); border-radius: 5px; padding: 4px 6px; }
+  input[type=number] { width: 72px; text-align: right; }
+  input.curto { width: 58px; }
+  input:focus, select:focus { outline: 2px solid var(--ouro-escuro); outline-offset: 0; border-color: var(--ouro-escuro); }
+  input.mudou { background: var(--mudou); border-color: var(--mudou-borda); }
+  input.erro { background: var(--erro-fundo); border-color: var(--erro); }
+  .chips-biomas { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; position: sticky; top: 58px; z-index: 4; background: var(--fundo); padding: 6px 0; }
+  .chip-bioma { font: inherit; font-size: 13px; background: var(--painel2); color: var(--texto); border: 1px solid var(--linha); border-radius: 999px; padding: 3px 12px; cursor: pointer; }
+  .tabela { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; min-width: 1180px; }
+  th { text-align: left; font-weight: 500; font-size: 12px; color: var(--suave); padding: 6px 6px; border-bottom: 1px solid var(--linha); white-space: nowrap; }
+  td { padding: 6px 6px; border-bottom: 1px solid #2b251d; vertical-align: top; }
+  tr.chefe td { background: #221c14; }
+  td.nome { min-width: 170px; }
+  td.nome b { display: block; }
+  td.nome small, .derivado { color: var(--suave); font-size: 12px; }
+  .faixa { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .tag-chefe { font-size: 11px; color: #1b1408; background: var(--ouro); border-radius: 4px; padding: 0 5px; margin-left: 4px; }
+  .regra-chefe { color: var(--suave); font-size: 12px; font-style: italic; }
+  .drops { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-width: 200px; }
+  .drop { display: inline-flex; align-items: center; gap: 4px; background: #2a2418; border: 1px solid var(--ouro-escuro); border-radius: 999px; padding: 1px 4px 1px 9px; font-size: 12px; }
+  .drop button { background: none; border: 0; color: var(--suave); cursor: pointer; font-size: 14px; line-height: 1; padding: 0 3px; }
+  .drop.erro { border-color: var(--erro); }
+  .mais { background: none; border: 1px dashed var(--linha); color: var(--suave); border-radius: 999px; padding: 1px 9px; cursor: pointer; font: inherit; font-size: 12px; }
+  .novo-drop { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; margin-top: 4px; }
+  .novo-drop select { max-width: 170px; }
+  .rodape { color: var(--suave); font-size: 12px; margin-top: 30px; }
+  code { color: var(--ouro); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Eldrin <small>painel de balanceamento</small></h1>
+  <nav class="abas">
+    <button class="aba" data-aba="geral">Regras gerais</button>
+    <button class="aba" data-aba="monstros">Monstros</button>
+  </nav>
+  <span class="espaco"></span>
+  <span class="estado" id="estado">Carregando…</span>
+  <button class="btn" id="recarregar" title="Lê o arquivo de novo do disco">Recarregar</button>
+  <button class="btn principal" id="salvar" title="Ctrl+S">Salvar</button>
+</header>
+<main id="conteudo"><p class="nota">Carregando…</p></main>
+
+<script src="/validar.js"></script>
+<script>
+(function () {
+  'use strict';
+  var RARIDADES = [['comum', 'Comum'], ['rara', 'Raro'], ['epica', 'Épico'], ['lendaria', 'Lendário']];
+  var st = { aba: lerAba(), atual: null, salvo: null, hash: null, ctx: {}, dadosJs: '', D: null, erros: [], mensagem: null, novoDrop: null };
+  var conteudo = document.getElementById('conteudo'), estadoEl = document.getElementById('estado');
+  var btnSalvar = document.getElementById('salvar'), btnRecarregar = document.getElementById('recarregar');
+
+  function lerAba() { try { return localStorage.getItem('eldrin.painel.aba') || 'monstros'; } catch (e) { return 'monstros'; } }
+  function guardarAba(a) { try { localStorage.setItem('eldrin.painel.aba', a); } catch (e) { /* sem armazenamento */ } }
+  function copia(o) { return JSON.parse(JSON.stringify(o)); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function pegar(obj, caminho) { return caminho.split('.').reduce(function (o, k) { return o == null ? undefined : o[k]; }, obj); }
+  function por(obj, caminho, valor) {
+    var ks = caminho.split('.'), o = obj;
+    for (var i = 0; i < ks.length - 1; i++) o = o[ks[i]];
+    o[ks[ks.length - 1]] = valor;
+  }
+  function sujo() { return st.atual && JSON.stringify(st.atual) !== JSON.stringify(st.salvo); }
+
+  // Números que o jogo calcula (vida, velocidade final, exp): roda o próprio js/dados.js com o arquivo editado.
+  function calcular() {
+    if (!st.dadosJs || !st.atual) return null;
+    try { return new Function('Tanka', st.dadosJs + '\n;return Tanka;')({ balanceamento: copia(st.atual) }).dados; } catch (e) { return null; }
+  }
+  function velHeroi(D, nivel) { return D.VELOCIDADE.inicial * Math.pow(D.VELOCIDADE.porNivel, nivel - 1); }
+  function nomeMaterial(id) { var D = st.D, m = D && D.CRAFT.materiais[id]; return m ? m.nome : id; }
+  function nomeDrop(x) {
+    return x.tipo === 'material' ? nomeMaterial(x.id) : 'Pergaminho ' + ((RARIDADES.filter(function (r) { return r[0] === x.raridade; })[0] || [0, x.raridade])[1]);
+  }
+
+  // ---------- tela ----------
+  function inputNum(caminho, opc) {
+    opc = opc || {};
+    var v = pegar(st.atual, caminho);
+    return '<input type="number" data-caminho="' + caminho + '"' + (opc.passo ? ' step="' + opc.passo + '"' : ' step="1"') + ' min="0"'
+      + (opc.classe ? ' class="' + opc.classe + '"' : '') + (opc.vazio ? ' placeholder="' + esc(opc.vazio) + '"' : '')
+      + ' value="' + (v === null || v === undefined ? '' : v) + '" aria-label="' + esc(opc.rotulo || caminho) + '">';
+  }
+  function faixaHtml(caminho, rotulo) {
+    return '<div class="faixa">' + inputNum(caminho + '.0', { classe: 'curto', rotulo: rotulo + ' mínimo' }) + '–' + inputNum(caminho + '.1', { classe: 'curto', rotulo: rotulo + ' máximo' }) + '</div>';
+  }
+  function abaGeral() {
+    var g = st.atual.geral, h = '<section class="cartao"><h2>Velocidade dos monstros <small>em % da velocidade de um herói no level mínimo do bioma</small></h2>'
+      + '<p class="nota">Ex.: 70% num bioma de level 1 = 70% da velocidade de um herói level 1. Um monstro com velocidade própria (aba Monstros) ignora estes números.</p><div class="campos">';
+    ['1º monstro', '2º monstro', '3º monstro'].forEach(function (n, i) {
+      h += '<div class="campo"><label>' + n + ' (%)</label>' + inputNum('geral.velocidadeMonstroPct.' + i, { rotulo: 'Velocidade do ' + n }) + '</div>';
+    });
+    h += '<div class="campo"><label>Chefe (%)</label>' + inputNum('geral.velocidadeChefePct', { rotulo: 'Velocidade do chefe' }) + '</div></div></section>';
+    h += '<section class="cartao"><h2>Qualidade dos drops <small>raridade de toda arma, armadura e pergaminho que cai na caçada</small></h2><div class="campos">';
+    var soma = 0;
+    RARIDADES.forEach(function (r) {
+      soma += Number(g.qualidadeDrop[r[0]]) || 0;
+      h += '<div class="campo"><label>' + r[1] + ' (%)</label>' + inputNum('geral.qualidadeDrop.' + r[0], { passo: '0.1', rotulo: 'Qualidade ' + r[1] }) + '</div>';
+    });
+    soma = Math.round(soma * 100) / 100;
+    h += '</div><div class="soma' + (soma === 100 ? '' : ' ruim') + '" id="soma-qualidade">Soma: ' + soma + '% ' + (soma === 100 ? '✔' : '(precisa dar 100%)') + '</div></section>';
+    return h;
+  }
+  function linhaMonstro(bi, mi, m, D, bioma) {
+    var c = 'biomas.' + bi + '.monstros.' + mi, calc = D && D.monstros[m.id], g = st.atual.geral;
+    var velGeral = m.chefe ? g.velocidadeChefePct : g.velocidadeMonstroPct[mi];
+    var h = '<tr class="' + (m.chefe ? 'chefe' : '') + '"><td class="nome"><b>' + esc(m.nome || m.id) + (m.chefe ? '<span class="tag-chefe">chefe</span>' : '') + '</b><small>' + esc(m.id) + '</small></td>';
+    h += '<td>' + inputNum(c + '.velocidadePct', { vazio: String(velGeral), rotulo: 'Velocidade de ' + m.nome }) + '<div class="derivado" data-derivado="' + m.id + ':vel">' + (calc ? '= ' + calc.velocidade : '') + '</div></td>';
+    h += '<td>' + faixaHtml(c + '.ataque', 'Ataque na caçada de ' + m.nome) + '</td>';
+    h += '<td>' + faixaHtml(c + '.ataqueMasmorra', 'Ataque na masmorra de ' + m.nome) + '</td>';
+    h += '<td>' + faixaHtml(c + '.ouro', 'Ouro de ' + m.nome) + '</td>';
+    if (m.chefe) h += '<td colspan="3"><span class="regra-chefe">Regra dos chefes (igual para todos)</span></td>';
+    else ['arma', 'armadura', 'pergaminho'].forEach(function (k) { h += '<td>' + inputNum(c + '.chance.' + k, { passo: '0.1', rotulo: 'Chance de ' + k + ' de ' + m.nome }) + '</td>'; });
+    h += '<td>' + inputNum(c + '.chance.material', { passo: '0.1', rotulo: 'Chance de material de ' + m.nome }) + '</td>';
+    h += '<td><div class="drops">' + (m.dropsCertos || []).map(function (x, xi) {
+      var erro = st.erros.some(function (e) { return e.caminho.indexOf(c + '.dropsCertos.' + xi) === 0; });
+      return '<span class="drop' + (erro ? ' erro' : '') + '">' + x.qtd + '× ' + esc(nomeDrop(x)) + '<button data-acao="tirar-drop" data-m="' + bi + '.' + mi + '" data-x="' + xi + '" title="Tirar" aria-label="Tirar ' + esc(nomeDrop(x)) + '">✕</button></span>';
+    }).join('');
+    if (st.novoDrop === bi + '.' + mi) {
+      var mats = st.ctx.materiais || [];
+      h += '</div><div class="novo-drop"><select id="novo-drop-tipo" aria-label="O que cai"><optgroup label="Pergaminhos">'
+        + RARIDADES.map(function (r) { return '<option value="pergaminho:' + r[0] + '">Pergaminho ' + r[1] + '</option>'; }).join('')
+        + '</optgroup><optgroup label="Materiais">' + mats.map(function (id) { return '<option value="material:' + id + '">' + esc(nomeMaterial(id)) + '</option>'; }).join('')
+        + '</optgroup></select><input type="number" id="novo-drop-qtd" min="1" max="99" step="1" value="1" class="curto" aria-label="Quantidade">'
+        + '<button class="btn" data-acao="por-drop" data-m="' + bi + '.' + mi + '">Pôr</button><button class="mais" data-acao="cancelar-drop">Cancelar</button></div>';
+    } else h += '<button class="mais" data-acao="abrir-drop" data-m="' + bi + '.' + mi + '">+ drop certo</button></div>';
+    h += '</td><td class="derivado" data-derivado="' + m.id + ':info">' + infoTxt(calc) + '</td></tr>';
+    return h;
+  }
+  function infoTxt(calc) { return calc ? 'Vida ' + calc.hp.toLocaleString('pt-BR') + '<br>Exp ' + calc.exp.toLocaleString('pt-BR') : ''; }
+  function abaMonstros() {
+    var D = st.D;
+    var h = '<p class="nota">Velocidade vazia = usa a regra geral. Chances em %. Ouro: o jogo sorteia entre o mínimo e o máximo. '
+      + '<b>Drops certos</b> caem sempre (100%) quando o herói vence na área do level dele. Os campos verdes são os que você mudou desde o último Salvar.</p>';
+    h += '<div class="chips-biomas">' + st.atual.biomas.map(function (b, bi) { return '<button class="chip-bioma" data-acao="ir-bioma" data-b="' + bi + '">' + esc(b.nome) + '</button>'; }).join('') + '</div>';
+    st.atual.biomas.forEach(function (b, bi) {
+      h += '<section class="cartao" id="bioma-' + bi + '"><h2>' + esc(b.nome) + '<small>level ' + b.nivelMin + (D ? ' · velocidade do herói: ' + Math.round(velHeroi(D, b.nivelMin) * 10) / 10 : '') + '</small></h2>'
+        + '<div class="tabela"><table><thead><tr><th>Monstro</th><th title="Vazio = usa a regra geral (o número cinza)">Velocidade (%)</th><th>Ataque na caçada</th><th>Ataque na masmorra</th><th>Ouro (mín–máx)</th>'
+        + '<th>Arma %</th><th>Armadura %</th><th>Pergaminho %</th><th>Material %</th><th>Drops certos (100%)</th><th>Calculado</th></tr></thead><tbody>'
+        + b.monstros.map(function (m, mi) { return linhaMonstro(bi, mi, m, D, b); }).join('') + '</tbody></table></div></section>';
+    });
+    return h;
+  }
+  function desenhar() {
+    document.querySelectorAll('.aba').forEach(function (b) { b.classList.toggle('ativa', b.dataset.aba === st.aba); });
+    if (!st.atual) { conteudo.innerHTML = st.mensagem ? '<div class="aviso">' + st.mensagem + '</div>' : '<p class="nota">Carregando…</p>'; return; }
+    var y = window.scrollY;
+    conteudo.innerHTML = avisosHtml() + (st.aba === 'geral' ? abaGeral() : abaMonstros())
+      + '<p class="rodape">Arquivo: <code>dados/balanceamento.json</code>. Para os jogadores verem a mudança, ainda é preciso publicar o jogo.</p>';
+    window.scrollTo(0, y);
+    marcar();
+  }
+  function avisosHtml() {
+    var h = '';
+    if (st.mensagem) h += '<div class="aviso' + (st.mensagemInfo ? ' info' : '') + '">' + st.mensagem + '</div>';
+    if (st.erros.length) h += '<div class="aviso"><b>' + st.erros.length + ' número(s) com problema</b> (em vermelho). Corrija para poder salvar:<ul>'
+      + st.erros.slice(0, 8).map(function (e) { return '<li>' + esc(ondeTxt(e.caminho)) + ': ' + esc(e.msg) + '</li>'; }).join('') + (st.erros.length > 8 ? '<li>…</li>' : '') + '</ul></div>';
+    return h;
+  }
+  function ondeTxt(caminho) {
+    var p = caminho.split('.');
+    if (p[0] === 'geral') return 'Regras gerais';
+    var b = st.atual.biomas[p[1]], m = b && p[3] != null ? b.monstros[p[3]] : null;
+    return (b ? b.nome : '') + (m ? ' › ' + m.nome : '');
+  }
+  // Verde = mudou desde o último salvar; vermelho = inválido. Atualiza também o estado e os números calculados.
+  function marcar() {
+    st.erros = window.validarBalanceamento(st.atual, st.ctx);
+    document.querySelectorAll('input[data-caminho]').forEach(function (el) {
+      var c = el.dataset.caminho, e = st.erros.filter(function (x) { return c === x.caminho || c.indexOf(x.caminho + '.') === 0; })[0];
+      el.classList.toggle('erro', !!e);
+      el.title = e ? e.msg : '';
+      el.classList.toggle('mudou', !e && JSON.stringify(pegar(st.atual, c)) !== JSON.stringify(pegar(st.salvo, c)));
+    });
+    var s = sujo();
+    estadoEl.className = 'estado' + (s ? ' sujo' : ' salvo');
+    estadoEl.textContent = s ? '● Alterações não salvas' : '✔ Tudo salvo';
+    btnSalvar.disabled = !s || st.erros.length > 0;
+    btnSalvar.title = st.erros.length ? 'Corrija os números em vermelho' : 'Ctrl+S';
+    document.title = (s ? '● ' : '') + 'Balanceamento · Eldrin';
+  }
+  var tempo = null;
+  function recalcular() {
+    clearTimeout(tempo);
+    tempo = setTimeout(function () {
+      st.D = calcular();
+      if (!st.D) return;
+      document.querySelectorAll('[data-derivado]').forEach(function (el) {
+        var k = el.dataset.derivado.split(':'), m = st.D.monstros[k[0]];
+        if (!m) return;
+        el.innerHTML = k[1] === 'vel' ? '= ' + m.velocidade : infoTxt(m);
+      });
+      var soma = document.getElementById('soma-qualidade');
+      if (soma) {
+        var q = st.atual.geral.qualidadeDrop, t = Math.round(RARIDADES.reduce(function (a, r) { return a + (Number(q[r[0]]) || 0); }, 0) * 100) / 100;
+        soma.className = 'soma' + (t === 100 ? '' : ' ruim');
+        soma.textContent = 'Soma: ' + t + '% ' + (t === 100 ? '✔' : '(precisa dar 100%)');
+      }
+    }, 150);
+  }
+
+  // ---------- eventos ----------
+  conteudo.addEventListener('input', function (ev) {
+    var el = ev.target, c = el.dataset && el.dataset.caminho;
+    if (!c) return;
+    var txt = el.value.trim().replace(',', '.');
+    var v = txt === '' ? (/velocidadePct$/.test(c) ? null : NaN) : Number(txt);
+    por(st.atual, c, v === null ? null : (isNaN(v) ? txt : v));
+    var antes = st.erros.length;
+    marcar();
+    recalcular();
+    if (antes !== st.erros.length && !st.erros.length) atualizarAvisos();
+  });
+  conteudo.addEventListener('change', function () { atualizarAvisos(); });
+  function atualizarAvisos() {   // a caixa de erros no topo (sem redesenhar os campos, para não perder o foco)
+    var velho = conteudo.querySelectorAll(':scope > .aviso');
+    velho.forEach(function (n) { n.remove(); });
+    conteudo.insertAdjacentHTML('afterbegin', avisosHtml());
+  }
+  conteudo.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-acao]');
+    if (!b) return;
+    var a = b.dataset.acao;
+    if (a === 'ir-bioma') { var s = document.getElementById('bioma-' + b.dataset.b); if (s) window.scrollTo({ top: s.offsetTop - 110, behavior: 'smooth' }); return; }
+    if (a === 'abrir-drop') { st.novoDrop = b.dataset.m; desenhar(); var sel = document.getElementById('novo-drop-tipo'); if (sel) sel.focus(); return; }
+    if (a === 'cancelar-drop') { st.novoDrop = null; desenhar(); return; }
+    var bm = (b.dataset.m || '').split('.'), m = bm.length === 2 ? st.atual.biomas[bm[0]].monstros[bm[1]] : null;
+    if (a === 'tirar-drop' && m) { m.dropsCertos.splice(Number(b.dataset.x), 1); desenhar(); return; }
+    if (a === 'por-drop' && m) {
+      var tipo = document.getElementById('novo-drop-tipo').value.split(':'), qtd = Math.floor(Number(document.getElementById('novo-drop-qtd').value) || 1);
+      var novo = tipo[0] === 'material' ? { tipo: 'material', id: tipo[1], qtd: qtd } : { tipo: 'pergaminho', raridade: tipo[1], qtd: qtd };
+      var igual = m.dropsCertos.filter(function (x) { return x.tipo === novo.tipo && x.id === novo.id && x.raridade === novo.raridade; })[0];
+      if (igual) igual.qtd += qtd; else m.dropsCertos.push(novo);
+      st.novoDrop = null;
+      desenhar();
+    }
+  });
+  document.querySelectorAll('.aba').forEach(function (b) {
+    b.addEventListener('click', function () { st.aba = b.dataset.aba; guardarAba(st.aba); window.scrollTo(0, 0); desenhar(); });
+  });
+  btnSalvar.addEventListener('click', function () { salvar(false); });
+  btnRecarregar.addEventListener('click', function () {
+    if (sujo() && !confirm('Você tem alterações não salvas. Recarregar o arquivo e perder essas alterações?')) return;
+    carregar('Arquivo recarregado do disco.');
+  });
+  document.addEventListener('keydown', function (ev) {
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 's') { ev.preventDefault(); if (!btnSalvar.disabled) salvar(false); }
+  });
+  window.addEventListener('beforeunload', function (ev) { if (sujo()) { ev.preventDefault(); ev.returnValue = ''; } });
+
+  // ---------- arquivo ----------
+  function mensagem(txt, info) { st.mensagem = txt; st.mensagemInfo = !!info; }
+  function carregar(aviso) {
+    estadoEl.textContent = 'Carregando…';
+    return Promise.all([
+      fetch('/api/balanceamento', { cache: 'no-store' }).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.erro || r.status); return j; }); }),
+      st.dadosJs ? Promise.resolve(st.dadosJs) : fetch('/js/dados.js', { cache: 'no-store' }).then(function (r) { return r.text(); }),
+    ]).then(function (res) {
+      var j = res[0];
+      st.dadosJs = res[1];
+      st.salvo = j.dados; st.atual = copia(j.dados); st.hash = j.hash; st.ctx = { materiais: j.materiais, monstros: j.monstros };
+      st.novoDrop = null;
+      mensagem(aviso || null, true);
+      st.D = calcular();
+      desenhar();
+    }).catch(function (e) {
+      mensagem('Não consegui falar com o painel: ' + esc(e.message) + '. Ele ainda está aberto na janela preta (servidor.js)?');
+      desenhar();
+      estadoEl.className = 'estado sujo'; estadoEl.textContent = 'Sem conexão';
+    });
+  }
+  function salvar(forcar) {
+    btnSalvar.disabled = true;
+    estadoEl.textContent = 'Salvando…';
+    fetch('/api/balanceamento', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Painel': '1' }, body: JSON.stringify({ dados: st.atual, hash: st.hash, forcar: forcar }) })
+      .then(function (r) { return r.json().then(function (j) { return { status: r.status, j: j }; }); })
+      .then(function (x) {
+        if (x.status === 200) {
+          st.hash = x.j.hash; st.salvo = copia(st.atual);
+          mensagem('Salvo às ' + new Date().toLocaleTimeString('pt-BR') + '. Para os jogadores receberem, publique o jogo.', true);
+          desenhar();
+          return;
+        }
+        if (x.status === 409) {
+          if (confirm('O arquivo mudou fora do painel desde que você abriu (por exemplo, alguém publicou ou você baixou a versão nova).\n\nOK = salvar o que está na tela por cima\nCancelar = não salvar agora (use Recarregar para ver a versão do disco)')) return salvar(true);
+          mensagem('Não salvei: o arquivo mudou fora do painel. Clique em Recarregar para ver a versão do disco (você perde o que mudou aqui).');
+          desenhar();
+          return;
+        }
+        if (x.j.erros) st.erros = x.j.erros;
+        mensagem('Não salvei: ' + esc(x.j.erro || 'erro ' + x.status));
+        desenhar();
+      })
+      .catch(function (e) { mensagem('Não salvei: ' + esc(e.message) + '. O painel (servidor.js) ainda está aberto?'); desenhar(); });
+  }
+  carregar();
+})();
+</script>
+</body>
+</html>
