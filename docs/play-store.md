@@ -22,7 +22,7 @@ Comunidade no Discord: discord.gg/85ZFvz6ye
 ```
 
 - **Categoria:** Jogos › RPG · **Tags:** RPG, Fantasia, Multijogador, Medieval
-- **E-mail de contato:** (o e-mail do jogo) · **Site:** https://eldrinonline.com.br
+- **E-mail de contato:** eldrinonline@gmail.com · **Site:** https://eldrinonline.com.br
 - **Política de Privacidade:** https://eldrinonline.com.br/privacidade/
 
 ## Imagens
