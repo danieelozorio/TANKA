@@ -129,8 +129,11 @@ jobs:
         run: |
           sed -i -E "s/versionName \"[^\"]*\"/versionName \"1.0.$N-play\"/" app-android/android/app/build.gradle
           # A Play exige Android 7 (SDK 24) ou mais novo; o APK continua aceitando o 6.
-          sed -i -E 's/minSdkVersion = [0-9]+/minSdkVersion = 24/' app-android/android/variables.gradle
-          grep minSdkVersion app-android/android/variables.gradle
+          # A Play exige mirar o Android 16 (API 36). O APK continua no 35 (Capacitor 7).
+          sed -i -E 's/minSdkVersion = [0-9]+/minSdkVersion = 24/; s/compileSdkVersion = [0-9]+/compileSdkVersion = 36/; s/targetSdkVersion = [0-9]+/targetSdkVersion = 36/' app-android/android/variables.gradle
+          grep -E 'SdkVersion' app-android/android/variables.gradle
+          echo 'android.suppressUnsupportedCompileSdk=36' >> app-android/android/gradle.properties
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" >/dev/null || true
           grep -E 'versionCode|versionName' app-android/android/app/build.gradle
           (cd app-android/android && ./gradlew bundleRelease --no-daemon --stacktrace)
           if [ -n "$CHAVE_B64" ] && [ -n "$CHAVE_SENHA" ]; then
