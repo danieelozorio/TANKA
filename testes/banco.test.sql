@@ -1902,4 +1902,48 @@ select pg_temp.igual((select count(*) from public.contas where id = '00000000-00
 set role anon;
 select pg_temp.falha($$select public.conta_excluir('x')$$, 'permission denied');
 reset role;
+-- Entrar com o Google (11/12/2026): o usuário do Google nasce sem conta; cria uma nova ou liga a uma antiga.
+reset role;
+insert into auth.users (id, raw_user_meta_data, email, encrypted_password) values
+  ('00000000-0000-0000-0000-00000000c001', '{"name":"Gui"}', 'gui@gmail.com', null),
+  ('00000000-0000-0000-0000-00000000c002', '{"name":"Ana"}', 'A@T.com', null),
+  ('00000000-0000-0000-0000-00000000c003', '{"name":"Velho"}', 'velho@gmail.com', null),
+  ('00000000-0000-0000-0000-00000000c004', '{"usuario":"veterano","email":"vet@t.com"}', 'veterano@jogador.tankaarena.com',
+    extensions.crypt('segredo1', extensions.gen_salt('bf')));
+insert into auth.identities (provider_id, provider, user_id) values
+  ('g1', 'google', '00000000-0000-0000-0000-00000000c001'), ('g2', 'google', '00000000-0000-0000-0000-00000000c002'),
+  ('g3', 'google', '00000000-0000-0000-0000-00000000c003');
+select pg_temp.igual((select count(*) from public.contas where id = '00000000-0000-0000-0000-00000000c001'), 0::bigint, 'google: entrar não cria conta sozinho');
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c001', false);
+select pg_temp.igual((public.conta_google_estado() ->> 'conta')::boolean, false, 'google: estado sem conta');
+select pg_temp.falha($$select public.conta_google_criar('a b')$$, '3 a 16');
+select pg_temp.falha($$select public.conta_google_criar('ANA')$$, 'já existe');
+select pg_temp.falha($$select public.conta_google_criar('veterano')$$, 'já existe');
+select public.conta_google_criar('Guizao');
+select pg_temp.falha($$select public.conta_google_criar('Outro')$$, 'já tem uma conta');
+select pg_temp.falha($$select public.conta_google_ligar('veterano', 'segredo1')$$, 'já está ligado');
+reset role;
+select pg_temp.igual((select usuario || ' ' || email from public.contas where id = '00000000-0000-0000-0000-00000000c001'), 'Guizao gui@gmail.com', 'google: conta nova com o Gmail');
+set role authenticated;
+-- Gmail já usado numa conta antiga: não cria outra, manda ligar.
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c002', false);
+select pg_temp.igual(public.conta_google_estado() ->> 'usuarioDoEmail', 'ana', 'google: mostra a conta do mesmo e-mail');
+select pg_temp.falha($$select public.conta_google_criar('Ana2')$$, 'já está na conta ana');
+-- Ligar a uma conta antiga: senha errada falha; certa move o Google e apaga o usuário vazio.
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c003', false);
+select pg_temp.falha($$select public.conta_google_ligar('veterano', 'errada')$$, 'incorretos');
+select pg_temp.falha($$select public.conta_google_ligar('ninguem', 'segredo1')$$, 'incorretos');
+select public.conta_google_ligar('Veterano', 'segredo1');
+reset role;
+select pg_temp.igual((select user_id::text from auth.identities where provider_id = 'g3'), '00000000-0000-0000-0000-00000000c004', 'google: login passa para a conta antiga');
+select pg_temp.igual((select count(*) from auth.users where id = '00000000-0000-0000-0000-00000000c003'), 0::bigint, 'google: usuário vazio apagado');
+select pg_temp.igual((select count(*) from public.contas where id = '00000000-0000-0000-0000-00000000c004'), 1::bigint, 'google: conta antiga continua');
+insert into auth.identities (provider_id, provider, user_id) values ('g5', 'google', '00000000-0000-0000-0000-00000000c002');
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c002', false);
+select pg_temp.falha($$select public.conta_google_ligar('veterano', 'segredo1')$$, 'outro Google');
+set role anon;
+select pg_temp.falha($$select public.conta_google_criar('x')$$, 'permission denied');
+reset role;
 \echo TODOS OS TESTES DO BANCO PASSARAM

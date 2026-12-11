@@ -323,6 +323,7 @@ Tanka.contas = (function () {
     entrar: entrar,
     sair: sair,
     excluirConta: excluirConta,
+    google: { disponivel: function () { return false; }, pendente: function () { return null; }, erro: function () { return null; } },   // prévia: sem Google
     contaAtual: contaAtual,
     nomePersonagemLivre: nomePersonagemLivre,
     salvarPersonagem: salvarPersonagem,

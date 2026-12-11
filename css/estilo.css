@@ -2648,3 +2648,9 @@ html .ranking .ranking-acoes .btn[data-acao="ranking-atacar"] { min-width: 0; mi
 .balao-vender-tudo { max-width: 420px; text-align: center; }
 .balao-vender-tudo h3 { color: #e06a5a; margin-top: 0; }
 .balao-vender-tudo .linha-form { justify-content: center; }
+
+/* Entrar com o Google (11/12/2026) */
+.ou-google { display: flex; align-items: center; gap: .6rem; margin: .9rem 0 .6rem; color: var(--suave, #a8987a); font-size: .9rem; }
+.ou-google::before, .ou-google::after { content: ""; flex: 1; height: 1px; background: currentColor; opacity: .35; }
+.btn-google { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; }
+.btn-google svg { flex: none; }

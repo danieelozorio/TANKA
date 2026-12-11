@@ -104,7 +104,14 @@ Tanka.contas = (function () {
   async function carregarConta() {
     if (!(await sessaoValida())) { conta = null; return null; }
     var linhas = await pedir('/rest/v1/contas?select=usuario,email,admin,trocar_senha');
-    if (!linhas || !linhas.length) { guardarSessao(null); conta = null; return null; }
+    googlePendente = null;
+    if (!linhas || !linhas.length) {
+      // Entrou pelo Google e ainda não tem conta: o jogo pede o nome de usuário (ou liga a uma conta antiga).
+      var est = null;
+      try { est = await rpc('conta_google_estado'); } catch (e) { /* schema antigo */ }
+      if (est && est.google && !est.conta) { googlePendente = est; conta = null; return null; }
+      guardarSessao(null); conta = null; return null;
+    }
     var pers = await pedir('/rest/v1/personagens?select=dados&order=criado_em');
     versaoNoServidor = {};   // o que veio do servidor agora é a versão certa
     emConflito = false;
@@ -115,6 +122,8 @@ Tanka.contas = (function () {
   // Ao abrir a página: retoma a sessão salva e acerta o relógio.
   async function iniciar() {
     sessao = lerSessao();
+    var volta = voltaDoGoogle();
+    if (volta) guardarSessao(volta);
     await sincronizarRelogio();
     try { return await carregarConta(); } catch (e) { return null; }
   }
@@ -181,6 +190,72 @@ Tanka.contas = (function () {
   async function sessaoVale() {
     if (!sessao) return true;
     try { return (await rpc('sessao_vale', { ap: idAparelho() })) !== false; } catch (e) { return true; }
+  }
+
+  // ---------- Entrar com o Google (Daniel, 11/12/2026) ----------
+  // Site: o Supabase manda para o Google e volta para esta página com o passe no fim do endereço (#access_token=...).
+  // App: a janela de contas do próprio celular (plugin SocialLogin) devolve um "id_token", trocado pelo passe no Supabase.
+  var googlePendente = null, erroGoogle = null;
+  function plugin() { return window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform() && Capacitor.Plugins && Capacitor.Plugins.SocialLogin; }
+  function googleDisponivel() { return !!CFG.googleClientId && (!!plugin() || !(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())); }
+  function voltaDoGoogle() {
+    var h = location.hash || '';
+    if (h.indexOf('access_token=') < 0 && h.indexOf('error') < 0) return null;
+    var q = new URLSearchParams(h.slice(1));
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* segue */ }
+    if (!q.get('access_token')) {
+      if (q.get('error')) erroGoogle = 'Não deu para entrar com o Google: ' + (q.get('error_description') || q.get('error')).replace(/\+/g, ' ');
+      return null;
+    }
+    var expira = Number(q.get('expires_in')) || 3600;
+    return { access_token: q.get('access_token'), refresh_token: q.get('refresh_token'), token_type: 'bearer',
+      expires_in: expira, expires_at: Number(q.get('expires_at')) || Math.floor(Date.now() / 1000) + expira };
+  }
+  function paraHex(buf) { return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join(''); }
+  var pluginPronto = null;
+  async function entrarGoogleNativo() {
+    var SL = plugin();
+    if (!pluginPronto) pluginPronto = SL.initialize({ google: { webClientId: CFG.googleClientId } });
+    await pluginPronto;
+    var cru = paraHex(crypto.getRandomValues(new Uint8Array(16)));
+    var hash = paraHex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(cru)));
+    var r;
+    try { r = await SL.login({ provider: 'google', options: { nonce: hash } }); }
+    catch (e) { if (/cancel/i.test((e && e.message) || '')) return null; throw new Error('Não deu para entrar com o Google: ' + ((e && e.message) || e)); }
+    var token = r && r.result && r.result.idToken;
+    if (!token) throw new Error('O Google não devolveu o login. Tente de novo.');
+    guardarSessao(await pedir('/auth/v1/token?grant_type=id_token', {
+      metodo: 'POST', logado: false, corpo: { provider: 'google', id_token: token, nonce: cru },
+    }));
+    return true;
+  }
+  // Devolve a conta (já existia), null (Google novo: pedir o nome, ver googlePendente()) ou false (cancelou / foi para o Google).
+  async function entrarGoogle() {
+    if (!CFG.googleClientId) throw new Error('O login com Google ainda não foi ligado.');
+    if (plugin()) {
+      if (!(await entrarGoogleNativo())) return false;
+      return depoisDoGoogle();
+    }
+    location.href = CFG.supabaseUrl + '/auth/v1/authorize?provider=google&redirect_to='
+      + encodeURIComponent(location.origin + location.pathname);
+    return false;
+  }
+  async function depoisDoGoogle() {
+    await sincronizarRelogio();
+    var c = await carregarConta();
+    if (c) { try { await rpc('sessao_assumir', { ap: idAparelho() }); } catch (e) { /* segue */ } }
+    return c;
+  }
+  async function criarContaGoogle(usuario) {
+    await rpc('conta_google_criar', { nome: usuario });
+    return depoisDoGoogle();
+  }
+  // Liga o Google a uma conta antiga (usuário + senha). O usuário vazio do Google some e o login do Google passa para ela.
+  async function ligarGoogle(usuario, senha) {
+    await rpc('conta_google_ligar', { nome: usuario, senha: senha });
+    guardarSessao(null);
+    googlePendente = null;
+    return entrar(usuario, senha);   // desta vez com a senha; das próximas, o Google já cai nesta conta
   }
 
   function sair() {
@@ -565,6 +640,14 @@ Tanka.contas = (function () {
     entrar: entrar,
     sair: sair,
     // Excluir a conta inteira (11/12/2026, Play Store): confirma com o nome de usuário; depois, sai.
+    google: {
+      disponivel: googleDisponivel,
+      entrar: entrarGoogle,
+      pendente: function () { return googlePendente; },
+      erro: function () { var e = erroGoogle; erroGoogle = null; return e; },
+      criarConta: criarContaGoogle,
+      ligar: ligarGoogle,
+    },
     excluirConta: function (usuario) { return chamar('conta_excluir', { confirmacao: usuario }).then(function (r) { sair(); return r; }); },
     contaAtual: contaAtual,
     nomePersonagemLivre: nomePersonagemLivre,

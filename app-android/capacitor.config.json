@@ -25,6 +25,14 @@
       "smallIcon": "ic_stat_eldrin",
       "largeIcon": "ic_notif_grande",
       "iconColor": "#C62828"
+    },
+    "SocialLogin": {
+      "providers": {
+        "google": true,
+        "facebook": false,
+        "apple": false,
+        "twitter": false
+      }
     }
   }
 }

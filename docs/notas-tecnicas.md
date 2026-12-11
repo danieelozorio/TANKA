@@ -1916,3 +1916,14 @@ GoatCounter (sem cookies) no `index.html` e no `jogar/index.html`, antes do `</h
   `conta_excluir(confirmacao)` no schema (apaga `auth.users`; o resto vai em cascata; admin não pode). Teste no
   `banco.test.sql`. `privacidade/` é a Política de Privacidade (LGPD). Textos da loja: `docs/play-store.md`.
 - Capacitor 7 = targetSdk 35. Se a Play Console exigir 36, subir o app para o Capacitor 8.
+
+## Entrar com Google (Daniel, 11/12/2026)
+- Site: `/auth/v1/authorize?provider=google` e volta com `#access_token` (`voltaDoGoogle` em contas.js). App: plugin
+  `@capgo/capacitor-social-login` (janela de contas do celular) → `id_token` com nonce → `/auth/v1/token?grant_type=id_token`.
+- O usuário do Google nasce no Auth SEM linha em `contas` (o gatilho `criar_conta` pula quem não tem `usuario`).
+  `conta_google_estado` diz se falta conta; `conta_google_criar(nome)` cria (bloqueia Gmail já usado em outra conta);
+  `conta_google_ligar(nome, senha)` confere a senha (pgcrypto), move a linha de `auth.identities` para a conta antiga e
+  apaga o usuário vazio. ⚙ › Conta › "Ligar ao Google" usa o mesmo caminho (guarda o usuário em sessionStorage).
+- Botão some sem `googleClientId` em js/config.js, na prévia (contas-local) e em APK antigo sem o plugin.
+- Conta criada pelo Google não tem senha: "Trocar senha" cria uma, mas o login por usuário/senha não acha
+  (o e-mail do Auth é o Gmail). Configuração: `docs/login-google.md`.

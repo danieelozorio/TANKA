@@ -15,6 +15,10 @@ create schema auth;
 grant usage on schema auth to anon, authenticated;
 create table auth.users (id uuid primary key default gen_random_uuid(), raw_user_meta_data jsonb,
   encrypted_password text, updated_at timestamptz);
+alter table auth.users add column email text;
+-- Logins de fora (Google) ligados ao usuário, como no Supabase.
+create table auth.identities (id uuid primary key default gen_random_uuid(), provider_id text not null, provider text not null,
+  user_id uuid not null references auth.users (id) on delete cascade, identity_data jsonb);
 -- No Supabase o pgcrypto fica no esquema extensions.
 drop schema if exists extensions cascade;
 create schema extensions;

@@ -26,6 +26,8 @@ create policy "conta: ler a propria" on public.contas for select using (auth.uid
 create or replace function public.criar_conta() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
+  -- Entrou pelo Google (11/12/2026): não tem usuário ainda; a conta nasce em conta_google_criar ou é ligada a uma antiga.
+  if new.raw_user_meta_data ->> 'usuario' is null then return new; end if;
   insert into public.contas (id, usuario, email)
   values (new.id, new.raw_user_meta_data ->> 'usuario', lower(new.raw_user_meta_data ->> 'email'));
   return new;
@@ -6143,3 +6145,75 @@ begin
 end $$;
 revoke execute on function public.conta_excluir(text) from public, anon;
 grant execute on function public.conta_excluir(text) to authenticated;
+
+-- ---------- Entrar com o Google (Daniel, 11/12/2026) ----------
+-- O Google cria um usuário no Auth sem linha em `contas`. Ele então cria uma conta nova (escolhe o nome de usuário)
+-- ou liga o Google a uma conta antiga (usuário + senha): o login do Google passa para a conta antiga e o usuário
+-- vazio do Google é apagado.
+create or replace function public.conta_google_estado() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := auth.uid(); em text; dono text;
+begin
+  if u is null then return jsonb_build_object('google', false); end if;
+  if not exists (select 1 from auth.identities where user_id = u and provider = 'google') then
+    return jsonb_build_object('google', false);
+  end if;
+  select lower(email) into em from auth.users where id = u;
+  select usuario into dono from public.contas where lower(email) = em and id <> u;
+  return jsonb_build_object('google', true, 'conta', exists (select 1 from public.contas where id = u),
+    'email', em, 'usuarioDoEmail', dono);
+end $$;
+revoke execute on function public.conta_google_estado() from public, anon;
+grant execute on function public.conta_google_estado() to authenticated;
+
+create or replace function public.conta_google_criar(nome text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := auth.uid(); em text; dono text;
+begin
+  if u is null then raise exception 'Entre com o Google primeiro.'; end if;
+  if not exists (select 1 from auth.identities where user_id = u and provider = 'google') then
+    raise exception 'Esta conta não entrou pelo Google.';
+  end if;
+  if exists (select 1 from public.contas where id = u) then raise exception 'Você já tem uma conta.'; end if;
+  nome := trim(coalesce(nome, ''));
+  if nome !~ '^[A-Za-z0-9_]{3,16}$' then raise exception 'Usuário deve ter de 3 a 16 caracteres (letras, números ou _).'; end if;
+  if exists (select 1 from public.contas where lower(usuario) = lower(nome))
+     or exists (select 1 from auth.users where lower(email) = lower(nome) || '@jogador.tankaarena.com') then
+    raise exception 'Esse nome de usuário já existe.';
+  end if;
+  select lower(email) into em from auth.users where id = u;
+  select usuario into dono from public.contas where lower(email) = em;
+  if dono is not null then
+    raise exception 'Esse Gmail já está na conta %. Entre com usuário e senha e escolha "Já tenho conta" para ligar o Google.', dono;
+  end if;
+  insert into public.contas (id, usuario, email) values (u, nome, em);
+  return jsonb_build_object('ok', true);
+end $$;
+revoke execute on function public.conta_google_criar(text) from public, anon;
+grant execute on function public.conta_google_criar(text) to authenticated;
+
+create or replace function public.conta_google_ligar(nome text, senha text) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare u uuid := auth.uid(); alvo auth.users;
+begin
+  if u is null then raise exception 'Entre com o Google primeiro.'; end if;
+  if not exists (select 1 from auth.identities where user_id = u and provider = 'google') then
+    raise exception 'Esta conta não entrou pelo Google.';
+  end if;
+  if exists (select 1 from public.contas where id = u) then
+    raise exception 'Este Google já está ligado a uma conta do Eldrin.';
+  end if;
+  select * into alvo from auth.users where lower(email) = lower(trim(coalesce(nome, ''))) || '@jogador.tankaarena.com';
+  if alvo.id is null or alvo.encrypted_password is null
+     or alvo.encrypted_password <> extensions.crypt(coalesce(senha, ''), alvo.encrypted_password) then
+    raise exception 'Usuário ou senha incorretos.';
+  end if;
+  if exists (select 1 from auth.identities where user_id = alvo.id and provider = 'google') then
+    raise exception 'Essa conta já está ligada a outro Google.';
+  end if;
+  update auth.identities set user_id = alvo.id where user_id = u and provider = 'google';
+  delete from auth.users where id = u;
+  return jsonb_build_object('ok', true);
+end $$;
+revoke execute on function public.conta_google_ligar(text, text) from public, anon;
+grant execute on function public.conta_google_ligar(text, text) to authenticated;

@@ -302,17 +302,17 @@
         + '<label>Confirmar senha<input name="confirmar" type="password" autocomplete="new-password" required></label>'
         + '<label>E-mail<input name="email" type="email" autocomplete="email" required></label>'
         + '<p class="erro">' + esc(erro || '') + '</p>'
-        + '<button class="btn largo" type="submit">Criar conta</button></form>'
+        + '<button class="btn largo" type="submit">Criar conta</button>' + botaoGoogle() + '</form>'
       : '<form data-form="entrar" novalidate>'
         + '<label>Nome de usuário<input name="usuario" autocomplete="username" required></label>'
         + '<label>Senha<input name="senha" type="password" autocomplete="current-password" required></label>'
         + '<p class="erro">' + esc(erro || '') + '</p>'
         + '<button class="btn largo" type="submit">Entrar</button>'
-        + '<button class="link-senha" type="button" data-acao="auth" data-modo="esqueci">Esqueci a senha</button></form>';
+        + '<button class="link-senha" type="button" data-acao="auth" data-modo="esqueci">Esqueci a senha</button>' + botaoGoogle() + '</form>';
     mostrarCenario(true);
     areaMusica(true);
     // Já está na entrada: troca só o formulário (com fade e a caixa crescendo devagar), sem redesenhar logo e moldura.
-    var caixa = app.querySelector('.tela-entrada .moldura-runica'), atual = caixa && caixa.querySelector('form');
+    var caixa = app.querySelector('.tela-entrada:not(.tela-google) .moldura-runica'), atual = caixa && caixa.querySelector('form');
     if (atual) {
       var trocou = atual.dataset.form !== nomeForm;
       app.querySelector('.tela-entrada').classList.toggle('modo-cadastro', cadastro);
@@ -342,6 +342,75 @@
       + '<button data-acao="auth" data-modo="cadastro" class="' + (cadastro ? 'ativa' : '') + '">Cadastrar</button></div>'
       + form + '</div>' + botaoInstalar() + '</section>' + rodape() + '</div>';
     var primeiro = app.querySelector('input');
+    if (primeiro) primeiro.focus();
+  }
+
+  // Entrar com o Google (Daniel, 11/12/2026). Some sozinho enquanto o Google não estiver ligado (js/config.js).
+  var ICONE_GOOGLE = '<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+  function botaoGoogle() {
+    if (!C.google || !C.google.disponivel()) return '';
+    return '<div class="ou-google"><span>ou</span></div>'
+      + '<button class="btn secundario largo btn-google" type="button" data-acao="google-entrar">' + ICONE_GOOGLE + 'Entrar com Google</button>';
+  }
+  function entrarComGoogle(bt) {
+    if (bt) bt.disabled = true;
+    C.google.entrar().then(function (c) {
+      if (c === false) { if (bt) bt.disabled = false; return; }   // cancelou (ou foi para a página do Google)
+      if (c) { estado.conta = c; voltouDoGoogleComConta(); depoisDeEntrar(); } else telaGoogleConta();
+    }, function (err) {
+      if (bt) bt.disabled = false;
+      var erro = app.querySelector('.erro');
+      if (erro) erro.textContent = err.message; else avisar(err.message);
+    });
+  }
+  // Pedido de "Ligar ao Google" (⚙ › Conta): lembra o usuário até voltar do Google.
+  function pedidoLigar(valor) {
+    try {
+      if (valor === undefined) return sessionStorage.getItem('eldrin.google.ligar') || '';
+      if (valor) sessionStorage.setItem('eldrin.google.ligar', valor); else sessionStorage.removeItem('eldrin.google.ligar');
+    } catch (e) { /* sem armazenamento */ }
+    return '';
+  }
+  function voltouDoGoogleComConta() {
+    var ligar = pedidoLigar();
+    if (!ligar) return;
+    pedidoLigar(null);
+    avisar(ligar.toLowerCase() === String(estado.conta.usuario).toLowerCase() ? 'Sua conta já estava ligada a esse Google.'
+      : 'Esse Google já é da conta ' + estado.conta.usuario + '. Para ligar outra conta, use outro Google.');
+  }
+  // Primeira vez com o Google: cria a conta (escolhe o nome de usuário) ou liga a uma conta antiga (usuário + senha).
+  function telaGoogleConta(modo, erro) {
+    var pend = (C.google && C.google.pendente()) || {};
+    var nomeAntigo = pedidoLigar() || pend.usuarioDoEmail || '';
+    modo = modo || (nomeAntigo ? 'ligar' : 'nova');
+    chatVisivel(false);
+    mostrarCenario(true);
+    var email = pend.email ? ' (' + esc(pend.email) + ')' : '';
+    var form = modo === 'ligar'
+      ? '<form data-form="google-ligar" novalidate>'
+        + '<p class="suave">Você entrou com o Google' + email + '. Digite o usuário e a senha da sua conta do Eldrin para ligar os dois. '
+        + 'Depois disso, é só tocar em <b>Entrar com Google</b>.</p>'
+        + (pend.usuarioDoEmail ? '<p class="suave pequeno">Esse Gmail já está na conta <b>' + esc(pend.usuarioDoEmail) + '</b>.</p>' : '')
+        + '<label>Nome de usuário<input name="usuario" autocomplete="username" required value="' + esc(nomeAntigo) + '"></label>'
+        + '<label>Senha<input name="senha" type="password" autocomplete="current-password" required></label>'
+        + '<p class="erro">' + esc(erro || '') + '</p>'
+        + '<button class="btn largo" type="submit">Ligar e entrar</button>'
+        + (pend.usuarioDoEmail ? '' : '<button class="link-senha" type="button" data-acao="google-modo" data-modo="nova">Não tenho conta: criar uma nova</button>')
+        + '<button class="link-senha" type="button" data-acao="google-cancelar">Cancelar</button></form>'
+      : '<form data-form="google-nova" novalidate>'
+        + '<p class="suave">Você entrou com o Google' + email + '. Escolha o nome de usuário da sua conta do Eldrin.</p>'
+        + '<label>Nome de usuário<input name="usuario" autocomplete="username" required maxlength="16" pattern="[A-Za-z0-9_]{3,16}" data-so-usuario autocapitalize="none" spellcheck="false"></label>'
+        + '<p class="suave pequeno">De 3 a 16 caracteres: letras, números ou _ (sem espaços, pontos ou acentos).</p>'
+        + '<p class="erro">' + esc(erro || '') + '</p>'
+        + '<button class="btn largo" type="submit">Criar conta</button>'
+        + '<button class="link-senha" type="button" data-acao="google-modo" data-modo="ligar">Já tenho conta no Eldrin</button>'
+        + '<button class="link-senha" type="button" data-acao="google-cancelar">Cancelar</button></form>';
+    app.innerHTML = '<div class="tela-entrada tela-google">' + marca()
+      + '<section class="auth"><div class="caixa moldura-runica">'
+      + '<i class="canto c1"></i><i class="canto c2"></i><i class="canto c3"></i><i class="canto c4"></i>'
+      + '<h2>' + (modo === 'ligar' ? 'Ligar ao Google' : 'Bem-vindo ao ' + esc(D.NOME_JOGO) + '!') + '</h2>'
+      + form + '</div></section>' + rodape() + '</div>';
+    var primeiro = app.querySelector('input:not([value]), input[value=""]') || app.querySelector('input');
     if (primeiro) primeiro.focus();
   }
 
@@ -6333,6 +6402,17 @@
         await C.senha.pedir(dados.usuario.trim(), dados.email.trim());
         telaAuth('entrar');
         avisar('Pedido enviado! Se o usuário e o e-mail conferirem, você vai receber uma senha temporária nesse e-mail.');
+      } else if (form.dataset.form === 'google-nova') {
+        estado.conta = await C.google.criarConta(dados.usuario.trim());
+        if (!estado.conta) throw new Error('Não deu para abrir a conta. Tente entrar de novo.');
+        depoisDeEntrar();
+        avisar('Conta criada! Da próxima vez, é só tocar em Entrar com Google.');
+      } else if (form.dataset.form === 'google-ligar') {
+        if (!dados.usuario.trim() || !dados.senha) throw new Error('Preencha o usuário e a senha.');
+        estado.conta = await C.google.ligar(dados.usuario.trim(), dados.senha);
+        pedidoLigar(null);
+        depoisDeEntrar();
+        avisar('Google ligado! Da próxima vez, é só tocar em Entrar com Google.');
       } else if (form.dataset.form === 'trocar-senha') {
         if (dados.senha.length < 6) throw new Error('A senha precisa ter pelo menos 6 caracteres.');
         if (dados.senha !== dados.confirmar) throw new Error('As senhas não conferem.');
@@ -6398,6 +6478,9 @@
     if (el.dataset.acao.indexOf('altar-') === 0 && cliqueAltar(el.dataset.acao, el)) return;
     switch (el.dataset.acao) {
       case 'auth': telaAuth(el.dataset.modo); break;
+      case 'google-entrar': entrarComGoogle(el); break;
+      case 'google-modo': telaGoogleConta(el.dataset.modo); break;
+      case 'google-cancelar': pedidoLigar(null); C.sair(); telaAuth('entrar'); break;
       case 'trocar-senha': telaTrocarSenha(false); break;
       case 'fila-entrar':
         if (estado.cacada && estado.cacada.ativa) { avisar('Pare a caçada antes de entrar na fila da masmorra.'); break; }
@@ -11391,13 +11474,33 @@
     if (!estado.conta) return '';
     return '<h4 class="config-secao">👤 Conta</h4><div class="config-faixa"><span>' + esc(estado.conta.usuario) + '</span>'
       + '<small><a href="https://eldrinonline.com.br/privacidade/" target="_blank" rel="noopener">Política de Privacidade</a></small>'
+      + (C.google && C.google.disponivel() ? '<button type="button" class="btn mini-opcao secundario btn-google" data-config-google>' + ICONE_GOOGLE + 'Ligar ao Google</button>' : '')
       + '<button type="button" class="btn mini-opcao secundario" data-config-excluir>Excluir minha conta…</button>'
       + '<div id="config-excluir" hidden><p class="menos pequeno">Isso apaga <b>a conta e todos os personagens</b> (itens, ouro, Éter, clã, amigos). '
       + '<b>Não tem volta.</b> Para confirmar, digite o nome de usuário: <b>' + esc(estado.conta.usuario) + '</b></p>'
       + '<input type="text" id="config-excluir-nome" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Nome de usuário para confirmar">'
       + '<button type="button" class="btn mini-opcao perigo" data-config-excluir-sim>Excluir para sempre</button></div></div>';
   }
+  // Fecha o painel e limpa o jogo deste aparelho (sem falar com o servidor).
+  function sairDoJogoLocal() {
+    alternarPainel(true);
+    clearTimeout(estado.timer);
+    if (estado.cacada) { pararTimersCacada(); estado.cacada = null; }
+    encerrarAtividade();
+    estado = Object.assign(estado, { conta: null, personagem: null, batalha: null, resultado: null });
+    guardarJogo();
+  }
   function ligarSecaoConta(p) {
+    var ligar = p.querySelector('[data-config-google]');
+    if (ligar) ligar.addEventListener('click', function () {
+      if (!window.confirm('Ligar ao Google: você vai escolher a conta do Google e depois digitar a senha desta conta (' + estado.conta.usuario
+        + ') uma última vez. Depois disso, dá para entrar pelos dois jeitos. Continuar?')) return;
+      pedidoLigar(estado.conta.usuario);
+      sairDoJogoLocal();
+      C.sair();
+      telaAuth('entrar');
+      entrarComGoogle(null);
+    });
     var abrir = p.querySelector('[data-config-excluir]'), caixa = p.querySelector('#config-excluir');
     if (!abrir || !caixa) return;
     abrir.addEventListener('click', function () { caixa.hidden = !caixa.hidden; if (!caixa.hidden) p.querySelector('#config-excluir-nome').focus(); });
@@ -11406,12 +11509,7 @@
       if (!estado.conta || nome.toLowerCase() !== String(estado.conta.usuario).toLowerCase()) { avisar('Digite o nome de usuário exatamente: ' + estado.conta.usuario); return; }
       bt.disabled = true;
       C.excluirConta(nome).then(function () {
-        alternarPainel(true);
-        clearTimeout(estado.timer);
-        if (estado.cacada) { pararTimersCacada(); estado.cacada = null; }
-        encerrarAtividade();
-        estado = Object.assign(estado, { conta: null, personagem: null, batalha: null, resultado: null });
-        guardarJogo();
+        sairDoJogoLocal();
         telaAuth('entrar', 'Sua conta foi excluída. Obrigado por ter jogado o Eldrin.');
       }, function (err) { bt.disabled = false; avisar((err && err.message) || 'Não foi possível excluir a conta.'); });
     });
@@ -11599,6 +11697,8 @@
   window.addEventListener('pageshow', function (e) { if (e.persisted && estado.eterPagando) { estado.eterPagando = false; if (estado.aba === 'loja') telaJogo(); } });
   C.iniciar().then(function (conta) {
     estado.conta = conta;
-    if (conta) { if (!retomarJogo()) depoisDeEntrar(); } else telaAuth('entrar');
+    if (conta) { voltouDoGoogleComConta(); if (!retomarJogo()) depoisDeEntrar(); }
+    else if (C.google && C.google.pendente && C.google.pendente()) telaGoogleConta();
+    else telaAuth('entrar', C.google && C.google.erro ? C.google.erro() : '');
   });
 })();
