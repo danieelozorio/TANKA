@@ -97,6 +97,9 @@ jobs:
           sed -i -E "s/versionCode [0-9]+/versionCode $N/; s/versionName \"[^\"]*\"/versionName \"1.0.$N\"/" android/app/build.gradle
           grep -E 'versionCode|versionName' android/app/build.gradle
           npx cap sync android
+          # Login do Google (plugin SocialLogin): o Apple fica de fora de vez (sem o androidx.browser 1.9, que pede AGP 8.9).
+          P=node_modules/@capgo/capacitor-social-login/android/gradle.properties
+          if [ -f $P ]; then sed -i 's/^socialLogin.apple.dependencyType=compileOnly/socialLogin.apple.dependencyType=implementation/' $P; grep socialLogin $P; fi
           cd android && ./gradlew assembleRelease --no-daemon --stacktrace
 
       - name: Assinar o APK
