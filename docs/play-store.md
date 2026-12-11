@@ -70,3 +70,4 @@ como compartilhamento. No app da Play não há compra, então nada de "Informaç
 ## Assinatura
 - Ativar o **Play App Signing** e enviar o `.aab` assinado com a chave do jogo (ela vira a "chave de upload").
 - O `.aab` sai no GitHub: release `app-android`, arquivo `Eldrin-play.aab` (só depois de publicar no main).
+- **Termos de Serviço:** https://eldrinonline.com.br/termos/ (status de comerciante: Sim)
