@@ -128,6 +128,9 @@ jobs:
           CHAVE_SENHA: ${{ secrets.ANDROID_CHAVE_SENHA }}
         run: |
           sed -i -E "s/versionName \"[^\"]*\"/versionName \"1.0.$N-play\"/" app-android/android/app/build.gradle
+          # A Play exige Android 7 (SDK 24) ou mais novo; o APK continua aceitando o 6.
+          sed -i -E 's/minSdkVersion = [0-9]+/minSdkVersion = 24/' app-android/android/variables.gradle
+          grep minSdkVersion app-android/android/variables.gradle
           grep -E 'versionCode|versionName' app-android/android/app/build.gradle
           (cd app-android/android && ./gradlew bundleRelease --no-daemon --stacktrace)
           if [ -n "$CHAVE_B64" ] && [ -n "$CHAVE_SENHA" ]; then
