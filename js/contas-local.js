@@ -75,6 +75,13 @@ Tanka.contas = (function () {
   }
 
   function sair() { sessao(null); }
+  async function excluirConta(usuario) {   // prévia: apaga a conta guardada no navegador
+    var chave = sessao(), contas = ler();
+    if (!chave || !contas[chave]) throw new Error('Entre na sua conta para excluí-la.');
+    if (String(usuario || '').trim().toLowerCase() !== chave) throw new Error('Para confirmar, digite o nome de usuário da conta (' + contas[chave].usuario + ').');
+    delete contas[chave]; gravar(contas); sair();
+    return { ok: true };
+  }
 
   function contaAtual() {
     var chave = sessao();
@@ -315,6 +322,7 @@ Tanka.contas = (function () {
     registrar: registrar,
     entrar: entrar,
     sair: sair,
+    excluirConta: excluirConta,
     contaAtual: contaAtual,
     nomePersonagemLivre: nomePersonagemLivre,
     salvarPersonagem: salvarPersonagem,

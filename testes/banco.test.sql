@@ -1888,4 +1888,18 @@ begin
   raise notice 'ok   arena: poderes das joias (silêncio a cada 6, invulnerável a cada 8, 50%% do dano em vida a cada 10)';
 end $$;
 
+-- Excluir a conta (11/12/2026, Play Store): confirma pelo nome de usuário e apaga tudo em cascata.
+reset role;
+set role authenticated;
+select pg_temp.comoG('3');
+select pg_temp.falha($$select public.conta_excluir('nome-errado')$$, 'digite o nome de usuário');
+select public.conta_excluir((select usuario from public.contas where id = '00000000-0000-0000-0000-0000000000f3'));
+reset role;
+select pg_temp.igual((select count(*) from public.contas where id = '00000000-0000-0000-0000-0000000000f3'), 0::bigint, 'excluir conta: a conta some');
+select pg_temp.igual((select count(*) from auth.users where id = '00000000-0000-0000-0000-0000000000f3'), 0::bigint, 'excluir conta: o login some');
+select pg_temp.igual((select count(*) from public.personagens where conta_id = '00000000-0000-0000-0000-0000000000f3'), 0::bigint, 'excluir conta: os personagens somem');
+select pg_temp.igual((select count(*) from public.contas where id = '00000000-0000-0000-0000-0000000000f2'), 1::bigint, 'excluir conta: as outras ficam');
+set role anon;
+select pg_temp.falha($$select public.conta_excluir('x')$$, 'permission denied');
+reset role;
 \echo TODOS OS TESTES DO BANCO PASSARAM

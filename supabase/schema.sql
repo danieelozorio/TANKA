@@ -6124,3 +6124,22 @@ select nivel, count(distinct conta_id) as contas
 from public.metricas where conta_id is not null and nivel is not null
 group by nivel order by nivel;
 revoke all on public.metricas_desistencia, public.metricas_mortes, public.metricas_erros, public.metricas_funil from anon, authenticated;
+
+-- Excluir a conta (Daniel, 11/12/2026; exigência da Play Store): o próprio jogador apaga a conta inteira, no jogo
+-- (⚙ Configurações) ou na página excluir-conta/. Confirma digitando o nome de usuário. Apaga o login (auth.users) e, em
+-- cascata, a conta, os personagens e tudo ligado a eles (itens, Éter, baú, clã, mensagens...). Não tem volta.
+create or replace function public.conta_excluir(confirmacao text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare u uuid := auth.uid(); c public.contas;
+begin
+  if u is null then raise exception 'Entre na sua conta para excluí-la.'; end if;
+  select * into c from public.contas where id = u;
+  if c.id is null then raise exception 'Conta não encontrada.'; end if;
+  if lower(trim(coalesce(confirmacao, ''))) <> lower(c.usuario) then raise exception 'Para confirmar, digite o nome de usuário da conta (%).', c.usuario; end if;
+  if c.admin then raise exception 'Conta de administrador: exclua pelo painel do Supabase.'; end if;
+  delete from auth.users where id = u;   -- em cascata: contas → personagens → o resto
+  if exists (select 1 from public.contas where id = u) then delete from public.contas where id = u; end if;
+  return jsonb_build_object('ok', true);
+end $$;
+revoke execute on function public.conta_excluir(text) from public, anon;
+grant execute on function public.conta_excluir(text) to authenticated;

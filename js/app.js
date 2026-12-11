@@ -2098,6 +2098,8 @@
   // Compra de Éter com dinheiro no site (Mercado Pago, Henri 22/11/2026). Só no navegador: no app da Play Store a
   // compra tem que ser pelo Google, e o app não pode mostrar nem indicar outro jeito de pagar.
   function noAppNativo() { return !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()); }
+  // App da Play Store (11/12/2026): não fala nada de comprar Éter (nem pelo site), como o Google exige.
+  function ehPlayStore() { return noAppNativo() && !!(window.EldrinNativo && EldrinNativo.play && EldrinNativo.play()); }
   function podeComprarEter(l) { return !!(l && l.venda && !noAppNativo() && C.loja && C.loja.pagar); }
   function cartaComprarEter(l) {
     if (!podeComprarEter(l)) return '';
@@ -2145,7 +2147,7 @@
     if (!l) return '<section class="caixa loja">' + tit + '<p class="suave">Abrindo a loja…</p></section>';
     var vip = ehVip(), agora = C.agora();
     var saldo = '<div class="loja-saldo">' + ETER_IMG + '<span>Seu Éter: <strong>' + Number(l.saldo || 0).toLocaleString('pt-BR') + '</strong></span>'
-      + (podeComprarEter(l) ? '' : '<span class="suave pequeno">' + (noAppNativo() ? (D.LOJA.avisoCompraNoSite ? '💎 Enquanto estamos no Beta, a compra de Éter é só pelo navegador, no site eldrinonline.com.br. O Éter comprado lá vale aqui no app.' : 'A compra de Éter não está disponível no app.') : l.beta ? 'Beta: a compra de Éter com dinheiro ainda não abriu.' : 'Comprar Éter: em breve.') + '</span>') + '</div>'
+      + (podeComprarEter(l) ? '' : '<span class="suave pequeno">' + (noAppNativo() ? (ehPlayStore() ? '' : D.LOJA.avisoCompraNoSite ? '💎 Enquanto estamos no Beta, a compra de Éter é só pelo navegador, no site eldrinonline.com.br. O Éter comprado lá vale aqui no app.' : 'A compra de Éter não está disponível no app.') : l.beta ? 'Beta: a compra de Éter com dinheiro ainda não abriu.' : 'Comprar Éter: em breve.') + '</span>') + '</div>'
       + cartaComprarEter(l);
     var V = L.vip;
     var cartaVip = '<div class="caixa-interna loja-carta loja-vip' + (vip ? ' ativo' : '') + '"><h3>👑 VIP mensal</h3>'
@@ -11384,6 +11386,36 @@
     guardar('eldrin.escala', String(z));
     window.dispatchEvent(new Event('resize'));
   }
+  // Conta (Daniel, 11/12/2026; a Play Store exige): Política de Privacidade e excluir a conta inteira (confirma com o usuário).
+  function secaoConta() {
+    if (!estado.conta) return '';
+    return '<h4 class="config-secao">👤 Conta</h4><div class="config-faixa"><span>' + esc(estado.conta.usuario) + '</span>'
+      + '<small><a href="https://eldrinonline.com.br/privacidade/" target="_blank" rel="noopener">Política de Privacidade</a></small>'
+      + '<button type="button" class="btn mini-opcao secundario" data-config-excluir>Excluir minha conta…</button>'
+      + '<div id="config-excluir" hidden><p class="menos pequeno">Isso apaga <b>a conta e todos os personagens</b> (itens, ouro, Éter, clã, amigos). '
+      + '<b>Não tem volta.</b> Para confirmar, digite o nome de usuário: <b>' + esc(estado.conta.usuario) + '</b></p>'
+      + '<input type="text" id="config-excluir-nome" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Nome de usuário para confirmar">'
+      + '<button type="button" class="btn mini-opcao perigo" data-config-excluir-sim>Excluir para sempre</button></div></div>';
+  }
+  function ligarSecaoConta(p) {
+    var abrir = p.querySelector('[data-config-excluir]'), caixa = p.querySelector('#config-excluir');
+    if (!abrir || !caixa) return;
+    abrir.addEventListener('click', function () { caixa.hidden = !caixa.hidden; if (!caixa.hidden) p.querySelector('#config-excluir-nome').focus(); });
+    p.querySelector('[data-config-excluir-sim]').addEventListener('click', function (e) {
+      var nome = p.querySelector('#config-excluir-nome').value.trim(), bt = e.currentTarget;
+      if (!estado.conta || nome.toLowerCase() !== String(estado.conta.usuario).toLowerCase()) { avisar('Digite o nome de usuário exatamente: ' + estado.conta.usuario); return; }
+      bt.disabled = true;
+      C.excluirConta(nome).then(function () {
+        alternarPainel(true);
+        clearTimeout(estado.timer);
+        if (estado.cacada) { pararTimersCacada(); estado.cacada = null; }
+        encerrarAtividade();
+        estado = Object.assign(estado, { conta: null, personagem: null, batalha: null, resultado: null });
+        guardarJogo();
+        telaAuth('entrar', 'Sua conta foi excluída. Obrigado por ter jogado o Eldrin.');
+      }, function (err) { bt.disabled = false; avisar((err && err.message) || 'Não foi possível excluir a conta.'); });
+    });
+  }
   // Versão do app no celular (Henri, 27/11/2026): qual está instalada e se tem mais nova (js/app-nativo.js).
   function secaoVersaoApp() {
     if (!window.EldrinNativo || !EldrinNativo.versao) return '';
@@ -11428,6 +11460,7 @@
         + '<label class="config-linha"><span>Nome brilhante de VIP<br><small class="suave">Desligado, seu nome aparece normal para todos.</small></span>'
         + '<input type="checkbox" id="config-nome-vip"' + (estado.personagem.semNomeVip ? '' : ' checked') + '></label>' : '')
       + secaoVersaoApp()
+      + secaoConta()
       + '<p class="config-tocando suave pequeno"></p>' + botaoInstalar();
     ligarPainelInterface(p);
     p.querySelectorAll('[data-escala]').forEach(function (b) {
@@ -11441,6 +11474,7 @@
       if (musica.ligada) tocarMusica(); else pararTodas();
       desenharBotaoMusica();
     });
+    ligarSecaoConta(p);
     var btAtu = p.querySelector('[data-config-atualizar]');
     if (btAtu) btAtu.addEventListener('click', function () { alternarPainel(true); EldrinNativo.conferir(); });
     var nomeVip = p.querySelector('#config-nome-vip');

@@ -564,6 +564,8 @@ Tanka.contas = (function () {
     registrar: registrar,
     entrar: entrar,
     sair: sair,
+    // Excluir a conta inteira (11/12/2026, Play Store): confirma com o nome de usuário; depois, sai.
+    excluirConta: function (usuario) { return chamar('conta_excluir', { confirmacao: usuario }).then(function (r) { sair(); return r; }); },
     contaAtual: contaAtual,
     nomePersonagemLivre: nomePersonagemLivre,
     criarPersonagem: criarPersonagem,

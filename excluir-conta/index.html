@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Excluir conta · Eldrin</title>
+<meta name="description" content="Apague a sua conta do Eldrin Online e todos os personagens dela.">
+<base href="../">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/app/icone-192.png">
+<style>
+  :root { --ouro: #e2b45c; --ouro-claro: #f4d9a0; --texto: #e8dcc4; --suave: #a8987a; --fundo: #07080c; --borda: #5a4528; --perigo: #e0604c; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--fundo); color: var(--texto); font: 18px/1.6 'EB Garamond', Georgia, serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 40px 16px 64px; }
+  h1 { font-family: Cinzel, Georgia, serif; color: var(--ouro); font-size: 28px; margin: 0 0 12px; }
+  a { color: var(--ouro-claro); }
+  .voltar { display: inline-block; margin-bottom: 24px; color: var(--suave); text-decoration: none; }
+  .caixa { border: 1px solid var(--borda); border-radius: 10px; padding: 18px; background: #0e0c09; margin-top: 18px; }
+  label { display: block; margin: 12px 0 4px; color: var(--ouro-claro); }
+  input[type=text], input[type=password] { width: 100%; font: inherit; color: var(--texto); background: #07080c; border: 1px solid var(--borda); border-radius: 6px; padding: 8px 10px; }
+  input:focus { outline: 2px solid var(--ouro); outline-offset: 0; }
+  .marcar { display: flex; gap: 8px; align-items: flex-start; margin-top: 14px; color: var(--texto); }
+  .marcar input { margin-top: 6px; }
+  button { font: inherit; margin-top: 16px; width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--perigo); background: #3a1510; color: #ffd9d2; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  .erro { color: #ff9b8a; margin-top: 12px; }
+  .ok { border-color: #5a7a3a; background: #10170b; }
+  .suave { color: var(--suave); font-size: 16px; }
+</style>
+</head>
+<body>
+<main>
+  <a class="voltar" href="./">← Eldrin Online</a>
+  <h1>Excluir a sua conta</h1>
+  <p>Aqui você apaga a sua conta do <b>Eldrin Online</b> sem precisar abrir o jogo ou instalar o app.</p>
+  <p><b>O que é apagado:</b> a conta (usuário, senha e e-mail) e <b>todos os personagens</b> dela, com itens, ouro, Éter,
+    baú, lugar no clã, amigos e mensagens. É na hora e <b>não tem volta</b>.</p>
+  <p class="suave">Registros técnicos dos servidores e cópias de segurança somem sozinhos em até 90 dias; registros de
+    pagamento podem ficar guardados pelo tempo que a lei exigir. Detalhes na <a href="privacidade/">Política de Privacidade</a>.
+    Também dá para excluir dentro do jogo, em ⚙ Configurações › Conta.</p>
+
+  <form class="caixa" id="form" autocomplete="off">
+    <label for="usuario">Nome de usuário</label>
+    <input type="text" id="usuario" required autocapitalize="off" spellcheck="false" autocomplete="username">
+    <label for="senha">Senha</label>
+    <input type="password" id="senha" required autocomplete="current-password">
+    <label class="marcar"><input type="checkbox" id="certeza" required> <span>Entendo que a conta e todos os personagens serão apagados para sempre.</span></label>
+    <button type="submit" id="botao">Excluir minha conta para sempre</button>
+    <p class="erro" id="erro" role="alert" hidden></p>
+  </form>
+  <div class="caixa ok" id="feito" hidden>
+    <p><b>Conta excluída.</b> Todos os dados dela foram apagados. Obrigado por ter jogado o Eldrin.</p>
+  </div>
+  <p class="suave">Esqueceu a senha? Recupere no jogo ("Esqueci a senha") ou peça a exclusão pelo e-mail
+    <a href="mailto:{{EMAIL}}?subject=Excluir%20minha%20conta">{{EMAIL}}</a>, dizendo o nome de usuário e o e-mail do cadastro.</p>
+</main>
+<script src="js/config.js"></script>
+<script src="js/contas.js"></script>
+<script>
+(function () {
+  var C = Tanka.contas, form = document.getElementById('form'), erro = document.getElementById('erro'), botao = document.getElementById('botao');
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var usuario = document.getElementById('usuario').value.trim(), senha = document.getElementById('senha').value;
+    erro.hidden = true; botao.disabled = true; botao.textContent = 'Excluindo…';
+    C.entrar(usuario, senha)
+      .then(function () { return C.excluirConta(usuario); })
+      .then(function () { form.hidden = true; document.getElementById('feito').hidden = false; })
+      .catch(function (e) {
+        try { C.sair(); } catch (x) { /* nada */ }
+        erro.textContent = (e && e.message) || 'Não foi possível excluir a conta. Tente de novo.';
+        erro.hidden = false; botao.disabled = false; botao.textContent = 'Excluir minha conta para sempre';
+      });
+  });
+})();
+</script>
+</body>
+</html>

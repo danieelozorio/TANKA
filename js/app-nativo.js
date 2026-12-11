@@ -15,7 +15,16 @@
   // Versões (Henri, 27/11/2026): app = versão do APK (1.0.N, N = número da montagem), jogo = vN do pacote do jogo.
   // As Configurações mostram qual está instalada e qual é a mais nova (EldrinNativo.versao()).
   var VERSAO = { web: Number(local.web) || 0, apk: 0, apkNome: '', ultimaWeb: 0, ultimaApk: 0, conferido: false };
-  if (A && A.getInfo) A.getInfo().then(function (i) { VERSAO.apk = Number(i.build) || 0; VERSAO.apkNome = i.version || ''; }).catch(function () {});
+  // Versão da Play Store (Daniel, 11/12/2026): o .aab da Play sai com versionName "1.0.N-play". Nela, o app não oferece
+  // APK para baixar (quem atualiza é a Play) e não mostra nada sobre comprar Éter fora do Google. Guardado para a próxima abertura.
+  var PLAY = false;
+  try { PLAY = localStorage.getItem('eldrin.app.loja') === 'play'; } catch (e) { /* ignora */ }
+  function marcarLoja(nome) {
+    PLAY = /-play$/.test(nome || '');
+    try { localStorage.setItem('eldrin.app.loja', PLAY ? 'play' : 'apk'); } catch (e) { /* ignora */ }
+  }
+  var LINK_PLAY = 'https://play.google.com/store/apps/details?id=br.com.eldrinonline.app';
+  if (A && A.getInfo) A.getInfo().then(function (i) { VERSAO.apk = Number(i.build) || 0; VERSAO.apkNome = i.version || ''; marcarLoja(i.version); }).catch(function () {});
   function nomeApp(n) { return '1.0.' + n; }
 
   function caixa(html) {
@@ -138,9 +147,9 @@
     var chave = 'apk' + v.apk;
     try { if (!forcar && localStorage.getItem('eldrin.app.apkDepois') === chave) return; } catch (e) { /* ignora */ }
     var d = caixa('<strong style="color:#f4d9a0">📱 App novo do Eldrin: ' + nomeApp(v.apk) + '</strong><br>'
-      + (VERSAO.apk ? 'O seu é o ' + nomeApp(VERSAO.apk) + '. ' : '') + 'Baixe e instale por cima (seus personagens continuam na conta).<br>'
-      + '<a href="' + v.apkUrl + '" target="_blank" rel="noopener" style="display:inline-block;'
-      + 'margin:10px 8px 0 0;padding:8px 14px;border-radius:6px;background:#e2b45c;color:#1a1408;font-weight:bold;text-decoration:none">Baixar o app</a>'
+      + (VERSAO.apk ? 'O seu é o ' + nomeApp(VERSAO.apk) + '. ' : '') + (PLAY ? 'Atualize o Eldrin na Play Store.<br>' : 'Baixe e instale por cima (seus personagens continuam na conta).<br>')
+      + '<a href="' + (PLAY ? LINK_PLAY : v.apkUrl) + '" target="_blank" rel="noopener" style="display:inline-block;'
+      + 'margin:10px 8px 0 0;padding:8px 14px;border-radius:6px;background:#e2b45c;color:#1a1408;font-weight:bold;text-decoration:none">' + (PLAY ? 'Abrir a Play Store' : 'Baixar o app') + '</a>'
       + botao('Depois'));
     d.querySelector('button').onclick = function () { try { localStorage.setItem('eldrin.app.apkDepois', chave); } catch (e) { /* ignora */ } d.remove(); };
   }
@@ -288,6 +297,7 @@
   }
 
   window.EldrinNativo = {
+    play: function () { return PLAY; },   // versão da Play Store (sem APK para baixar e sem compra fora do Google)
     entrou: function (p) {
       permissao().then(function (ok) {
         if (!ok) return;

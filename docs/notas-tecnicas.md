@@ -1904,3 +1904,15 @@ GoatCounter (sem cookies) no `index.html` e no `jogar/index.html`, antes do `</h
   (mesmo arquivo na página e no servidor) e grava inteiro (tmp + rename). A página roda o `js/dados.js` com o arquivo editado
   para mostrar velocidade final, vida e exp.
 - Pesadelo, Torre, Chefe Mundial e bosses de clã derivam de alguns desses monstros (ex.: Ignaroth) e não estão no painel.
+
+## Play Store (Daniel, 11/12/2026)
+- `app-android.yml` monta também o `Eldrin-play.aab` (`bundleRelease`, versionName `1.0.N-play`, assinado com jarsigner
+  com a mesma chave do APK). No main vai para o release `app-android`; em branch, artifact `Eldrin-play-aab`.
+- `js/app-nativo.js` vê o sufixo `-play` (`App.getInfo().version`), guarda `localStorage 'eldrin.app.loja'` e expõe
+  `EldrinNativo.play()`. Na versão Play: aviso de APK novo vira "Atualize na Play Store"; `ehPlayStore()` no app.js
+  esconde o aviso "compre Éter no site" (a compra já some em qualquer app nativo). A atualização do jogo pelo
+  capgo continua (é JS no WebView, a Play permite).
+- Excluir conta: ⚙ › Conta (`secaoConta`/`ligarSecaoConta`), página `excluir-conta/` (entra e exclui) e RPC
+  `conta_excluir(confirmacao)` no schema (apaga `auth.users`; o resto vai em cascata; admin não pode). Teste no
+  `banco.test.sql`. `privacidade/` é a Política de Privacidade (LGPD). Textos da loja: `docs/play-store.md`.
+- Capacitor 7 = targetSdk 35. Se a Play Console exigir 36, subir o app para o Capacitor 8.
