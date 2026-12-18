@@ -12,27 +12,30 @@
 <div id="vinheta"></div>
 
 <div id="hud" class="oculto">
-  <div id="topo-esq">
-    <div id="nivel">Nível 1</div>
-    <div id="ouro">0 ouro</div>
-    <div id="area">Bosque Sombrio</div>
+  <div id="painel-heroi">
+    <div class="emblema">⚔</div>
+    <div class="info">
+      <div class="classe">CAVALEIRO <span id="nivel">Nível 1</span></div>
+      <div class="linha-vida">
+        <div class="segs" id="barra-vida"><div class="enche"></div><i></i><i></i><i></i><i></i></div>
+        <b id="vida-num">100</b><small id="vida-max">/ 100</small>
+      </div>
+      <div class="linha-fina"><div class="fina mana" id="barra-mana"><div class="enche"></div></div><small id="mana-num">60</small></div>
+      <div class="linha-fina"><div class="fina xp" id="barra-xp"><div class="enche"></div></div><small id="xp-num">0%</small></div>
+    </div>
   </div>
+  <div id="info-area"><span id="ouro">0 ouro</span><span id="area">Bosque Sombrio</span></div>
   <div id="topo-dir">
     <button id="b-mochila" title="Mochila (I)">🎒<span>Mochila</span></button>
     <button id="b-hab" title="Habilidades (K)">✦<span>Habilidades</span><b id="pontos-aviso" class="oculto">!</b></button>
     <button id="b-pausa" title="Pausa (Esc)">❚❚</button>
   </div>
-  <div id="base">
-    <div class="orbe vida"><div class="enche"></div><span></span></div>
-    <div id="barra-hab">
-      <div class="hab" data-h="ataque"><i>⚔</i><small>Clique</small></div>
-      <div class="hab" data-h="giro"><i>🌀</i><small>1 / Dir.</small><div class="recarga"></div></div>
-      <div class="hab" data-h="investida"><i>➶</i><small>2</small><div class="recarga"></div></div>
-      <div class="hab" data-h="nova"><i>🔥</i><small>3</small><div class="recarga"></div></div>
-      <div class="hab" data-h="pocao"><i>🧪</i><small>Q</small><b class="n-pocoes">3</b><div class="recarga"></div></div>
-    </div>
-    <div class="orbe mana"><div class="enche"></div><span></span></div>
-    <div id="xp"><div class="enche"></div></div>
+  <div id="barra-hab">
+    <div class="hab" data-h="ataque"><div class="aro"><i>⚔</i></div><small>Clique</small></div>
+    <div class="hab" data-h="giro"><div class="aro"><i>🌀</i><div class="recarga"></div></div><small>1</small></div>
+    <div class="hab" data-h="investida"><div class="aro"><i>➶</i><div class="recarga"></div></div><small>2</small></div>
+    <div class="hab" data-h="nova"><div class="aro"><i>🔥</i><div class="recarga"></div></div><small>3</small></div>
+    <div class="hab" data-h="pocao"><div class="aro"><i>🧪</i><b class="n-pocoes">3</b><div class="recarga"></div></div><small>Q</small></div>
   </div>
   <div id="aviso"></div>
   <div id="toque" class="oculto">

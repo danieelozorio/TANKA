@@ -12,45 +12,58 @@ button:hover { border-color: #d4af37; }
 button:disabled { opacity: .45; cursor: default; }
 
 /* HUD */
-#topo-esq { position: fixed; left: 12px; top: calc(10px + env(safe-area-inset-top)); text-shadow: 0 1px 3px #000; }
-#nivel { font-size: 20px; color: #d4af37; font-weight: bold; }
+#painel-heroi { position: fixed; left: calc(10px + env(safe-area-inset-left)); top: calc(10px + env(safe-area-inset-top));
+  display: flex; align-items: center; gap: 10px; padding: 8px 16px 8px 8px; border-radius: 40px;
+  background: linear-gradient(90deg, rgba(14, 16, 14, .82), rgba(14, 16, 14, .55)); box-shadow: 0 2px 10px rgba(0, 0, 0, .4); }
+.emblema { width: 52px; height: 52px; border-radius: 50%; border: 2px solid rgba(230, 220, 190, .5); display: flex;
+  align-items: center; justify-content: center; font-size: 24px; background: radial-gradient(circle, #2a2a24, #121210); }
+.info { display: flex; flex-direction: column; gap: 3px; }
+.classe { font-size: 11px; letter-spacing: 2px; color: #d8d0b8; }
+.classe span { color: #e8c45a; letter-spacing: 1px; margin-left: 6px; }
+.linha-vida { display: flex; align-items: center; gap: 8px; }
+.segs { position: relative; width: 210px; height: 14px; background: rgba(60, 20, 18, .8); border-radius: 3px; overflow: hidden; }
+.segs .enche { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: linear-gradient(#ff6a55, #c62a20); transition: width .15s; }
+.segs i { position: absolute; top: 0; bottom: 0; width: 3px; background: rgba(14, 16, 14, .9); }
+.segs i:nth-of-type(1) { left: 20%; } .segs i:nth-of-type(2) { left: 40%; } .segs i:nth-of-type(3) { left: 60%; } .segs i:nth-of-type(4) { left: 80%; }
+#vida-num { font-size: 22px; color: #fff; font-family: Georgia, serif; }
+#vida-max { font-size: 11px; opacity: .6; }
+.linha-fina { display: flex; align-items: center; gap: 8px; }
+.linha-fina small { font-size: 11px; opacity: .8; }
+.fina { width: 210px; height: 5px; background: rgba(0, 0, 0, .5); border-radius: 3px; overflow: hidden; }
+.fina .enche { height: 100%; width: 0; }
+.fina.mana .enche { background: linear-gradient(90deg, #3a7ae0, #7ab4ff); }
+.fina.xp .enche { background: linear-gradient(90deg, #a8b040, #e0e070); }
+#info-area { position: fixed; left: calc(16px + env(safe-area-inset-left)); top: calc(104px + env(safe-area-inset-top));
+  display: flex; flex-direction: column; font-size: 13px; text-shadow: 0 1px 3px #000; gap: 2px; }
 #ouro { color: #ffd76a; }
-#area { font-size: 13px; opacity: .8; }
+#area { opacity: .85; }
 #topo-dir { position: fixed; right: 10px; top: calc(10px + env(safe-area-inset-top)); display: flex; gap: 6px; }
-#topo-dir button { position: relative; font-size: 18px; padding: 6px 10px; }
+#topo-dir button { position: relative; font-size: 18px; padding: 6px 10px; border-radius: 20px; background: rgba(14, 16, 14, .75); border-color: rgba(230, 220, 190, .35); }
 #topo-dir button span { font-size: 13px; margin-left: 6px; }
 #pontos-aviso { position: absolute; top: -6px; right: -6px; background: #d4af37; color: #000; border-radius: 50%;
   width: 18px; height: 18px; font-size: 13px; line-height: 18px; }
-#base { position: fixed; left: 0; right: 0; bottom: calc(8px + env(safe-area-inset-bottom)); display: flex;
-  align-items: flex-end; justify-content: center; gap: 14px; pointer-events: none; }
-.orbe { position: relative; width: 96px; height: 96px; border-radius: 50%; overflow: hidden; border: 3px solid #7a6235;
-  background: #120d0b; box-shadow: 0 0 12px #000, inset 0 0 18px #000; }
-.orbe .enche { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; }
-.orbe.vida .enche { background: radial-gradient(circle at 40% 30%, #ff5a4a, #8a0d0d 70%); }
-.orbe.mana .enche { background: radial-gradient(circle at 40% 30%, #6aa0ff, #12307a 70%); }
-.orbe span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 14px;
-  text-shadow: 0 1px 2px #000; font-weight: bold; }
-#barra-hab { display: flex; gap: 6px; margin-bottom: 14px; pointer-events: auto; }
-.hab { position: relative; width: 58px; height: 58px; border: 2px solid #7a6235; border-radius: 8px; overflow: hidden;
-  background: linear-gradient(#2c251c, #16120d); display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; }
+#barra-hab { position: fixed; right: calc(18px + env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom)); display: flex; gap: 12px; }
+.hab { display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
+.hab .aro { position: relative; width: 60px; height: 60px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle, rgba(40, 40, 36, .9), rgba(14, 14, 12, .92)); border: 2px solid rgba(230, 220, 190, .55);
+  box-shadow: 0 0 0 3px rgba(14, 16, 14, .5), 0 2px 8px rgba(0, 0, 0, .5); }
+.hab[data-h=ataque] .aro { border-color: #e8c45a; }
+.hab:hover .aro { border-color: #fff; }
 .hab i { font-style: normal; font-size: 26px; }
-.hab small { font-size: 10px; opacity: .8; }
-.hab b, #toque-botoes b { position: absolute; top: 2px; right: 4px; font-size: 12px; color: #ffd76a; }
+.hab small { font-size: 10px; padding: 1px 7px; border-radius: 8px; background: rgba(14, 16, 14, .8); color: #d8d0b8; }
+.hab b, #toque-botoes b { position: absolute; top: 4px; right: 8px; font-size: 12px; color: #ffd76a; }
 .recarga { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(0, 0, 0, .7); pointer-events: none; }
 .sem-mana { filter: grayscale(1) brightness(.6); }
-#xp { position: absolute; left: 50%; transform: translateX(-50%); bottom: 0; width: min(330px, 60vw); height: 6px;
-  background: #1a1510; border: 1px solid #5a4828; border-radius: 3px; overflow: hidden; }
-#xp .enche { height: 100%; width: 0; background: linear-gradient(90deg, #a07a20, #ffd76a); }
 #aviso { position: fixed; left: 0; right: 0; top: 22%; text-align: center; font-size: 30px; color: #ffd76a;
   text-shadow: 0 2px 8px #000, 0 0 20px #a06000; pointer-events: none; opacity: 0; transition: opacity .4s; }
 #aviso.ver { opacity: 1; }
 
 /* Toque */
-#joy { position: fixed; left: calc(24px + env(safe-area-inset-left)); bottom: calc(120px + env(safe-area-inset-bottom));
+#joy { position: fixed; left: calc(24px + env(safe-area-inset-left)); bottom: calc(40px + env(safe-area-inset-bottom));
   width: 130px; height: 130px; border-radius: 50%; background: rgba(255, 255, 255, .07); border: 2px solid rgba(212, 175, 55, .4); }
 #joy-bola { position: absolute; left: 40px; top: 40px; width: 50px; height: 50px; border-radius: 50%;
   background: rgba(212, 175, 55, .55); border: 2px solid #d4af37; }
-#toque-botoes { position: fixed; right: calc(18px + env(safe-area-inset-right)); bottom: calc(120px + env(safe-area-inset-bottom));
+#toque-botoes { position: fixed; right: calc(18px + env(safe-area-inset-right)); bottom: calc(40px + env(safe-area-inset-bottom));
   width: 190px; height: 190px; }
 #toque-botoes button { position: absolute; width: 58px; height: 58px; border-radius: 50%; font-size: 24px; padding: 0; overflow: hidden; }
 #toque-botoes .grande { width: 84px; height: 84px; right: 0; bottom: 0; font-size: 36px; }
@@ -59,8 +72,12 @@ button:disabled { opacity: .45; cursor: default; }
 #toque-botoes [data-h=nova] { right: 26px; bottom: 100px; }
 #toque-botoes [data-h=pocao] { right: 130px; bottom: 132px; width: 48px; height: 48px; font-size: 20px; }
 body.toque #barra-hab { display: none; }
-body.toque .orbe { width: 74px; height: 74px; }
-body.toque #base { justify-content: space-between; padding: 0 12px; }
+body.toque #painel-heroi { transform: scale(.85); transform-origin: left top; }
+body.toque .segs, body.toque .fina { width: 118px; }
+body.toque #vida-num { font-size: 18px; }
+body.toque #info-area { top: calc(86px + env(safe-area-inset-top)); font-size: 12px; }
+body.toque #toque-botoes button { background: radial-gradient(circle, rgba(40, 40, 36, .85), rgba(14, 14, 12, .9)); border: 2px solid rgba(230, 220, 190, .55); }
+body.toque #joy { background: rgba(14, 16, 14, .35); border-color: rgba(230, 220, 190, .45); }
 body.toque #topo-dir button span { display: none; }
 
 /* Telas e painéis */
