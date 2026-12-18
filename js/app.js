@@ -1,6 +1,7 @@
 // Tanka — interface: telas de login, personagens, criação e jogo.
 (function () {
   var D = Tanka.dados, R = Tanka.regras, C = Tanka.contas, F = Tanka.retratos;
+  var B3 = Tanka.batalha3d || null;   // batalha em 3D (js/batalha3d.js); desligada na ⚙ ou sem WebGL, a luta fica em 2D
   var app = document.getElementById('app');
   var aviso = document.getElementById('aviso');
 
@@ -5301,11 +5302,37 @@
     return botao + pocao + '<label class="auto-habilidade"><input type="checkbox" id="auto-habilidade" data-acao="auto-habilidade"' + (b.auto ? ' checked' : '') + '> Usar automaticamente</label>';
   }
 
+  // Batalha em 3D (Daniel, dez/2026): o palco fica em cima dos cartões da luta (que continuam com a vida e os botões).
+  function com3d() { return !!(B3 && B3.ligado()); }
+  function cena3dHtml() { return com3d() ? '<div class="cena3d" id="cena3d" aria-hidden="true"></div>' : ''; }
+  // Diz ao palco o que mostrar: região, herói, monstro e em que pé está a luta.
+  function encaixar3d() {
+    if (!B3) return;
+    var p = estado.personagem, c = estado.cacada;
+    if (!p || !document.getElementById('cena3d')) { B3.encaixar(null); return; }
+    var d = { raca: p.raca, classe: p.classe, sexo: p.sexo, rapido: !!estado.rapido, monstro: null, chefe: false, luta: null, fase: 'resultado', area: null };
+    if (c) {
+      var b = c.fase === 'lutando' ? estado.batalha : null;
+      d.area = c.area;
+      d.fase = c.fase;
+      if (c.fase === 'encontrou' && c.encontro) { d.monstro = c.encontro.monstro; d.chefe = !!c.encontro.chefe; }
+      else if (b) { d.monstro = b.monstroId; d.chefe = !!(D.monstros[b.monstroId] || {}).chefe; d.luta = b; }
+      else if (estado.ultimaBatalha && c.fase !== 'buscando' && c.fase !== 'pausa') { d.monstro = estado.ultimaBatalha.monstroId; d.luta = estado.ultimaBatalha; }
+      if (c.fase === 'pausa') d.fase = 'buscando';
+    } else {
+      var b2 = estado.batalha || estado.ultimaBatalha;
+      if (!b2) { B3.encaixar(null); return; }
+      var m = D.monstros[b2.monstroId] || {};
+      d.monstro = b2.monstroId; d.chefe = !!m.chefe; d.luta = b2; d.area = m.area; d.fase = estado.batalha ? 'lutando' : 'resultado';
+    }
+    B3.encaixar(d);
+  }
+
   function batalhaHtml() {
     var b = estado.batalha || estado.ultimaBatalha;
     var p = estado.personagem;
     var em = !!estado.batalha;
-    return '<div class="arena">'
+    return cena3dHtml() + '<div class="arena' + (com3d() ? ' com-3d' : '') + '">'
       + '<div class="lutador" id="lutador-jogador"><div class="moldura">' + F.personagem(p.raca, classeRetrato(p), p.sexo) + '</div><h3>' + esc(p.nome) + '</h3>'
       + '<div id="hp-jogador">' + barra('hp', b.jogador.hp, b.jogador.hpMax, b.jogador.hp + ' / ' + b.jogador.hpMax, 'jogador') + '</div>'
       + (D.HABILIDADES_ATIVAS ? '<div id="poder-jogador">' + barraPoder(b) + '</div>' : '')
@@ -5419,6 +5446,7 @@
         var esc2 = fila.querySelector('.ativa, .sel, .selecionada, [aria-pressed="true"]');
         if (esc2 && fila.scrollWidth > fila.clientWidth) fila.scrollLeft = Math.max(0, esc2.offsetLeft - fila.offsetLeft - (fila.clientWidth - esc2.offsetWidth) / 2);
       });
+      encaixar3d();
       // A caixa da caçada (procurando / monstro achado / luta) fica com a maior altura que já teve: nada abaixo dela pula.
       var c = estado.cacada, arena = c && document.querySelector('.cacada-arena');
       if (arena) {
@@ -5479,7 +5507,7 @@
     if (b.replay) {   // luta que o servidor já decidiu: só mostra os eventos, um por turno
       if (b.pocaoPendente) return;   // esperando o servidor confirmar a poção
       var x = b.replay.eventos[b.replay.i++];
-      if (!x) { if (b.replay.etapas && !b.replay.res) { fimNoServidor(); return; } b.fim = b.replay.res.resultado || 'fuga'; encerrar(); return; }
+      if (!x) { if (b.replay.etapas && !b.replay.res) { fimNoServidor(); return; } b.fim = b.replay.res.resultado || 'fuga'; if (B3) B3.fim(b.fim); encerrar(); return; }
       ev = x.ev;
       if (ev.pocao) b.pocaoNaFila = false;
       b.jogador.hp = x.jh; b.jogador.hpMax = x.jm; b.monstro.hp = x.mh; b.jogador.poder = x.po; b.pocoes = x.pc;
@@ -5491,6 +5519,7 @@
       ev = R.passo(b);
     }
     var nomeJ = esc(b.jogador.nome), nomeM = b.monstro.nome;
+    if (B3) B3.evento(ev);
     if (ev.queimou) linha('habilidade-usada', '🔥 ' + nomeM + ' queima e perde <strong>' + ev.queimou + '</strong>.');
     if (ev.queimou && b.fim) { /* morreu queimado: só a linha acima */ } else if (ev.pocao) {
       linha('cura', ICONE_POCAO + ' ' + nomeJ + ' bebe uma poção e recupera <strong>' + ev.cura + '</strong> de vida.');
@@ -5558,6 +5587,7 @@
       linha('destaque', ((b.mundial.curto || 'Ignaroth').charAt(0).toUpperCase() + (b.mundial.curto || 'Ignaroth').slice(1)) + ' afasta ' + nomeJ + ' com um golpe terrível! Fim do ataque.');
       reg.insertAdjacentHTML('beforeend', estado.registro.slice(-1).join(''));
     }
+    if (b.fim && B3) B3.fim(b.fim);
     if (b.fim) setTimeout(function () { encerrar(); }, 500);
     else if (b.replay && b.replay.etapas && b.replay.i >= b.replay.eventos.length) setTimeout(fimNoServidor, 500);
     else agendar();
@@ -6256,7 +6286,7 @@
       detalhes = '<details class="cacada-detalhes" id="cacada-detalhes"' + (aberto && aberto.open ? ' open' : '')
         + '><summary>Opções, drops e histórico</summary>' + detalhes + '</details>';
     }
-    return topo + '<div class="arena cacada-arena"' + fundo + '>' + jogador + '<div class="vs">' + (emLuta ? 'VS' : '') + '</div>' + direita + '</div>'
+    return topo + cena3dHtml() + '<div class="arena cacada-arena' + (com3d() ? ' com-3d' : '') + '"' + fundo + '>' + jogador + '<div class="vs">' + (emLuta ? 'VS' : '') + '</div>' + direita + '</div>'
       + '<div class="registro" id="registro">' + estado.registro.join('') + '</div>'   // sempre aqui: a tela não pula quando a luta começa
       + (zealot ? resumo + detalhes : opcoes + resumo + itens + historico);
   }
@@ -11548,6 +11578,8 @@
       + '<h4 class="config-secao">🎨 Interface</h4><div class="config-faixa">' + opcoes(temas, temaAtual(), 'data-interface', 'Tema') + '</div>'
       + (ehCelularAparelho() ? '' : '<h4 class="config-secao">🖥 Resolução</h4><div class="config-faixa"><span class="suave pequeno">Tamanho da tela do jogo</span>'
         + opcoes(ESCALAS, escalaAtual(), 'data-escala', 'Resolução') + '</div>')
+      + (B3 ? '<label class="config-linha"><span>⚔ Batalha em 3D<br><small class="suave">Desligada, a luta volta para as imagens de sempre.</small></span>'
+        + '<input type="checkbox" id="config-3d"' + (B3.preferencia() ? ' checked' : '') + '></label>' : '')
       + '<h4 class="config-secao">🔊 Som</h4>'
       + '<label class="config-linha"><span>Música</span><input type="checkbox" id="config-musica"' + (musica.ligada ? ' checked' : '') + '></label>'
       + '<label class="config-faixa"><span>Volume da música <b id="config-vol-txt">' + musica.volume + '%</b></span>'
@@ -11571,6 +11603,12 @@
       guardar('eldrin.musica', musica.ligada ? 'on' : 'off');
       if (musica.ligada) tocarMusica(); else pararTodas();
       desenharBotaoMusica();
+    });
+    var cfg3d = p.querySelector('#config-3d');
+    if (cfg3d) cfg3d.addEventListener('change', function (e) {
+      B3.ligar(e.target.checked);
+      if (!e.target.checked) B3.encaixar(null);
+      if (estado.personagem && document.querySelector('.jogo')) telaJogo();
     });
     ligarSecaoConta(p);
     var btAtu = p.querySelector('[data-config-atualizar]');

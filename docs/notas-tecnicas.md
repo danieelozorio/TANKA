@@ -1927,3 +1927,12 @@ GoatCounter (sem cookies) no `index.html` e no `jogar/index.html`, antes do `</h
 - Botão some sem `googleClientId` em js/config.js, na prévia (contas-local) e em APK antigo sem o plugin.
 - Conta criada pelo Google não tem senha: "Trocar senha" cria uma, mas o login por usuário/senha não acha
   (o e-mail do Auth é o Gmail). Configuração: `docs/login-google.md`.
+
+## Batalha em 3D — etapa 1 (Daniel, dez/2026)
+- `js/batalha3d.js` (`Tanka.batalha3d`): palco Three.js r128 (mesmo cdnjs do dado) em cima dos cartões da luta, na caçada e
+  na batalha simples. Bonecos "low poly" feitos de formas (sem arquivos): herói por raça/classe/sexo, os 44 monstros em
+  `MODELOS` (Pesadelo e Mundiais herdam do monstro base), cenário por região em `BIOMAS`.
+- `app.js`: `encaixar3d()` roda depois de cada `telaJogo()` e diz ao palco região/monstro/fase; `turno()` manda cada `ev`
+  para `B3.evento(ev)` e o fim para `B3.fim()`. As contas da luta não mudaram.
+- ⚙ Configurações: "Batalha em 3D" (localStorage `eldrin.batalha3d`, ligada por padrão). Sem WebGL ou sem o Three.js, volta ao 2D.
+- Celular: sem sombras, sem antialias, 30 quadros/s. Masmorra e Arena ainda em 2D (próximas etapas).
